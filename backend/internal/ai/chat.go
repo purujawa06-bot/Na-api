@@ -150,7 +150,7 @@ func (h *handlers) autoChain(ctx context.Context) []string {
 // isPortedModel reports whether the Go backend implements a provider.
 func isPortedModel(id string) bool {
 	switch id {
-	case "gemini-3.6-flash", "gemini", "gemini-1.5-flash", "gpt-4.1-mini", "freeanonymous-ai":
+	case "gemini-3.6-flash", "gemini", "freeanonymous-ai":
 		return true
 	default:
 		return false
@@ -189,10 +189,6 @@ func (h *handlers) generateOne(ctx context.Context, modelID, prompt string) (str
 		return text, err
 	case "gemini":
 		return generateGeminiShare(ctx, prompt)
-	case "gemini-1.5-flash":
-		return generateEasemate(ctx, prompt)
-	case "gpt-4.1-mini":
-		return generateQuillbot(ctx, prompt)
 	case "freeanonymous-ai":
 		text, err := generateFreeAnonymous(ctx, prompt)
 		return text, err

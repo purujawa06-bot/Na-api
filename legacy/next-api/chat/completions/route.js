@@ -147,7 +147,7 @@ export async function POST(req) {
   // meta.used diisi adapter auto dengan ID model aktual yang menjawab
   const meta = {};
   // Urutan fallback mode 'auto' dari settings admin (cache 60s; DB opsional ->
-  // tanpa DB dipakai urutan default gemini-3.6-flash -> gemini-1.5-flash).
+  // tanpa DB dipakai urutan default gemini-3.6-flash -> gemini -> freeanonymous-ai).
   const autoChain = model === 'auto' ? await settingsService.getAutoChain() : undefined;
   const lm = buildModel(model, { tools: aiTools, meta, chain: autoChain, protocol: 'morphxml' });
 

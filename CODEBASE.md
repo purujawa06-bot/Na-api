@@ -43,7 +43,7 @@ Migrasi backend dari handler Next.js ke Go. Frontend tidak lagi mengeksekusi rou
 - Docker: `backend/Dockerfile` (multi-stage `golang:1.26-alpine` → `alpine:3.20` + Node.js untuk bridge EaseMate, user non-root, `HEALTHCHECK /healthz`, `PORT=8080`). Build dari root repo: `docker build -t na-api-backend -f backend/Dockerfile .`.
 - Deploy Koyeb: workflow `deploy-backend.yml` (push `main` yang menyentuh `backend/**` atau `lib/easemate-*.js` atau `workflow_dispatch`) → build/test Go → `node .github/scripts/deploy-koyeb.mjs`. Script memakai Koyeb API (`KOYEB_API_TOKEN`), membuat app/service bila belum ada, update + redeploy bila sudah ada, lalu menunggu status deployment `HEALTHY`. Default build dari repo publik via `git` (workdir root, `backend/Dockerfile`) dengan `no_deploy_on_push: true`; autodeploy GitHub Koyeb memang nonaktif untuk repo publik.
 - Database opsional tetap `PURUBOY_PG_URL` (pgx). Tanpa DB, endpoint scraper jalan dan endpoint DB memberi fallback/error yang sama seperti JS.
-- Paritas provider: EaseMate (`gemini-1.5-flash`) memakai bridge Node (`backend/bridge/easemate-cli.mjs` + `lib/easemate-web.js`) karena signature wajib dari WASM wasm-bindgen; QuillBot (`gpt-4.1-mini`) diport ke Go (`net/http` + UA browser) dan otomatis fallback ke bridge Node/cloudscraper saat Cloudflare menolak IP data center (403). YouTube memakai `vidssave.com` (jalur E2B sandbox tidak diport); usage token chat memakai aproksimasi. Detail lain ada di `backend/README.md`.
+- Paritas provider: EaseMate (`(removed)`) memakai bridge Node (`backend/bridge/easemate-cli.mjs` + `lib/easemate-web.js`) karena signature wajib dari WASM wasm-bindgen; QuillBot (`(removed)`) diport ke Go (`net/http` + UA browser) dan otomatis fallback ke bridge Node/cloudscraper saat Cloudflare menolak IP data center (403). YouTube memakai `vidssave.com` (jalur E2B sandbox tidak diport); usage token chat memakai aproksimasi. Detail lain ada di `backend/README.md`.
 - Uji backend: `cd backend && go build ./... && go vet ./... && go test ./...` (CI punya job `backend`).
 
 ## Endpoint Utama & Konvensi
@@ -119,8 +119,8 @@ prompt "kamu model AI apa" lewat `na-api-nue-api-e7bfd3f4.koyeb.app/api/chat/com
 |---|---|---|---|
 | gemini-lite | gemini-3.6-flash | Gemini 3.6 Flash | Gemini 3.6 Flash |
 | gemini-share | gemini | Gemini | Gemini (inkonsisten versi) |
-| easemate | gemini-1.5-flash | Gemini 1.5 Flash | gemini-1.5-flash |
-| quillbot | gpt-4.1-mini | GPT-4.1 Mini | gpt-4.1-mini |
+| easemate | (removed) | (removed) | (removed) |
+| quillbot | (removed) | (removed) | (removed) |
 | auto | auto | Auto (Fallback) | — |
 
 - **Breaking change**: id `gemini-lite`/`easemate`/`gemini-share`/`puru`/`quillbot`
@@ -129,7 +129,7 @@ prompt "kamu model AI apa" lewat `na-api-nue-api-e7bfd3f4.koyeb.app/api/chat/com
   quillbot-web) & nama file provider TIDAK berubah — hanya id publik.
 - `settingsService`/`docsService` turun otomatis dari `ai-models.js`; chain lama di DB
   yang memakai id lama dibuang `sanitizeAutoChain` → fallback ke `AUTO_CHAIN_DEFAULT`.
-- `AUTO_CHAIN_DEFAULT = ['gemini-3.6-flash', 'gemini-1.5-flash']`.
+- `AUTO_CHAIN_DEFAULT = ['gemini-3.6-flash', '(removed)']`.
 
 ## Model Puru AI (09/2026)
 
@@ -208,7 +208,7 @@ di Firebase RTDB public (`https://puru-69425-default-rtdb.firebaseio.com/`, rule
 
 ## Model QuillBot AI (09/2026)
 
-`lib/quillbot-web.js` + `research/quillbot.sniff.json` — model id publik `gpt-4.1-mini` (label "GPT-4.1 Mini", upstream gpt-4.1-mini) untuk `/api/chat/completions`.
+`lib/quillbot-web.js` + `research/quillbot.sniff.json` — model id publik `(removed)` (label "(removed)", upstream (removed)) untuk `/api/chat/completions`.
 
 - Alur: `POST https://quillbot.com/api/ai-chat/chat/conversation/<uuid-v4-acak>` body `{message:{content,prompt:{id:"ai-chat/omnibox",version:1}}, context:{...,userDialect:"en-us",apiVersion:2}, origin:{name:"ai-chat.chat",url:"https://quillbot.com"}}` → respons NDJSON: `{"content":"...","type":"content"}` (teks), `{"type":"usage"}` (model/token).
 - **Penting:** fetch polos (undici) dari Node DIBLOKIR Cloudflare 403 "Just a moment" (deteksi TLS/HTTP2 fingerprint, tak mempan walau pakai cookie+UA browser). Solusi legacy: lib **cloudscraper** (dependency lama yang menganggur) yang mengeksekusi JS challenge CF via `node:vm` — serverless-safe.
