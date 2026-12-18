@@ -2,7 +2,6 @@ package mcpapi
 
 import (
 	"context"
-	"encoding/base64"
 	"fmt"
 	"io"
 	"net/http"
@@ -12,13 +11,14 @@ import (
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"github.com/purujawa06-bot/na-api/backend/internal/app"
+	"github.com/purujawa06-bot/na-api/backend/internal/httpx"
 )
 
 type webFetchInput struct {
 	URL          string `json:"url" jsonschema:"The HTTP or HTTPS URL to fetch"`
 	StartLine    int    `json:"start_line,omitempty" jsonschema:"1-based line number to start reading from (default: 1)"`
 	Length       int    `json:"length,omitempty" jsonschema:"Maximum number of lines to return (default: 200)"`
-	ResponseType string `json:"response_type,omitempty" jsonschema:"Response format: text, html, or file (default: text)"`
+	ResponseType string `json:"response_type,omitempty" jsonschema:"Response format: text or html (default: text)"`
 }
 
 type webFetchOutput struct {
@@ -32,24 +32,59 @@ type webFetchOutput struct {
 	Content      string `json:"content"`
 }
 
-func Register(mux *http.ServeMux, deps *app.Deps) {
-	_ = deps
-	server := mcp.NewServer(&mcp.Implementation{
+// genreToolsFunc adds all tools of one genre to an MCP server.
+type genreToolsFunc func(*mcp.Server)
+
+// genreRegistry maps genre name -> tool registration func. Genres
+// self-register via init() (see genre_web.go), so /mcp/<genre> routes
+// are mounted automatically — never add per-genre mux.Handle by hand.
+var genreRegistry = map[string]genreToolsFunc{}
+
+// RegisterGenre adds a genre to the automatic /mcp/<genre> dispatch.
+func RegisterGenre(name string, add genreToolsFunc) {
+	genreRegistry[name] = add
+}
+
+func newServer() *mcp.Server {
+	return mcp.NewServer(&mcp.Implementation{
 		Name:    "puru-tools-mcp",
 		Version: "v0.1.0",
 	}, nil)
+}
 
-	mcp.AddTool(server, &mcp.Tool{
-		Name:        "web_fetch",
-		Description: "Fetch content from a URL. Returns paged content as text, raw HTML, or base64 file data.",
-	}, webFetch)
+func Register(mux *http.ServeMux, deps *app.Deps) {
+	_ = deps
 
-	handler := mcp.NewStreamableHTTPHandler(func(_ *http.Request) *mcp.Server {
-		return server
+	// Root /mcp: combined server with every genre's tools (backward compatible).
+	rootServer := newServer()
+	genreHandlers := make(map[string]http.Handler, len(genreRegistry))
+	for name, add := range genreRegistry {
+		add(rootServer)
+
+		genreServer := newServer()
+		add(genreServer)
+		genreHandlers[name] = mcp.NewStreamableHTTPHandler(func(_ *http.Request) *mcp.Server {
+			return genreServer
+		}, nil)
+	}
+	rootHandler := mcp.NewStreamableHTTPHandler(func(_ *http.Request) *mcp.Server {
+		return rootServer
 	}, nil)
 
-	mux.Handle("/mcp", handler)
-	mux.Handle("/mcp/", handler)
+	mux.Handle("/mcp", rootHandler)
+	mux.Handle("/mcp/", genreDispatch(genreHandlers))
+}
+
+// genreDispatch routes /mcp/<genre>[/...] to that genre's MCP handler.
+func genreDispatch(handlers map[string]http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		genre := strings.SplitN(strings.TrimPrefix(r.URL.Path, "/mcp/"), "/", 2)[0]
+		if h, ok := handlers[genre]; ok {
+			h.ServeHTTP(w, r)
+			return
+		}
+		httpx.Error(w, http.StatusNotFound, "unknown genre")
+	})
 }
 
 func webFetch(ctx context.Context, _ *mcp.CallToolRequest, input webFetchInput) (*mcp.CallToolResult, webFetchOutput, error) {
@@ -66,9 +101,9 @@ func webFetch(ctx context.Context, _ *mcp.CallToolRequest, input webFetchInput) 
 		responseType = "text"
 	}
 	switch responseType {
-	case "text", "html", "file":
+	case "text", "html":
 	default:
-		return nil, webFetchOutput{}, fmt.Errorf("response_type must be one of: text, html, file")
+		return nil, webFetchOutput{}, fmt.Errorf("response_type must be one of: text, html (use get_file to embed files)")
 	}
 
 	startLine := input.StartLine
@@ -112,17 +147,6 @@ func webFetch(ctx context.Context, _ *mcp.CallToolRequest, input webFetchInput) 
 		URL:          url,
 		ResponseType: responseType,
 		ContentType:  contentType,
-	}
-
-	if responseType == "file" {
-		encoded := base64.StdEncoding.EncodeToString(body)
-		lines := splitLines(encoded)
-		out.TotalLines = len(lines)
-		out.StartLine, out.EndLine, out.Content, out.Truncated = sliceLines(lines, startLine, length)
-		if truncatedBytes {
-			out.Truncated = true
-		}
-		return nil, out, nil
 	}
 
 	content := string(body)

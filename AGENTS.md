@@ -15,7 +15,7 @@
 
 ## Arsitektur & batasan
 - Next.js 14 App Router static export (GitHub Pages) + backend Go/Fiber (`backend/internal/*`). Frontend memanggil backend **langsung**.
-- MCP server: `backend/internal/mcpapi/register.go` pakai `github.com/modelcontextprotocol/go-sdk/mcp`, endpoint `/mcp` (Streamable HTTP). Deskripsi/prompt tool MCP wajib English.
+- MCP server: `backend/internal/mcpapi/register.go` pakai `github.com/modelcontextprotocol/go-sdk/mcp`, endpoint `/mcp` (Streamable HTTP, gabungan semua genre). Deskripsi/prompt tool MCP wajib English. Genre otomatis: tiap genre = file `genre_<name>.go` dengan `init()` -> `RegisterGenre("<name>", ...)`; route `/mcp/<genre>` ter-mount otomatis dari registry, jangan tambah `mux.Handle` per genre manual.
 - Base URL frontend (`lib/apiBase.js`): `NEXT_PUBLIC_BACKEND_URL` → `config.json.backendUrl` → `http://localhost:8081`. Backend Koyeb: `https://na-api-nue-api-e7bfd3f4.koyeb.app`.
 - `lib/` = util frontend/referensi; UI: `components/`, `app/{docs,blog,chat,...}`.
 - Middleware Go: rate limit 100 req/menit/IP, CORS. Next export: `output: 'export'`, `images.unoptimized`.

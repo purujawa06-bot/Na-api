@@ -7,6 +7,7 @@ export const metadata = {
 
 const BACKEND_URL = 'https://na-api-nue-api-e7bfd3f4.koyeb.app';
 const MCP_URL = BACKEND_URL + '/mcp';
+const WEB_MCP_URL = BACKEND_URL + '/mcp/web';
 
 // Genre = tool category. Add new tools under the matching genre,
 // or create a new genre when a group of tools shares an endpoint.
@@ -15,23 +16,33 @@ const genres = [
         id: 'web',
         name: 'Web',
         icon: 'fa-globe',
-        endpoint: '/mcp',
+        endpoint: '/mcp/web',
         description: 'Fetch and read content from the public web.',
         tools: [
             {
                 name: 'web_fetch',
-                description: 'Fetch content from a URL. Returns paged content as text, raw HTML, or base64 file data.',
+                description: 'Fetch content from a URL. Returns paged content as text or raw HTML. Use get_file to embed files.',
                 parameters: [
                     { name: 'url', type: 'string', required: true, description: 'The HTTP or HTTPS URL to fetch.' },
                     { name: 'start_line', type: 'integer', required: false, description: '1-based line number to start reading from. Default: 1.' },
                     { name: 'length', type: 'integer', required: false, description: 'Maximum number of lines to return. Default: 200. Max: 2000.' },
-                    { name: 'response_type', type: 'string', required: false, description: 'Response format: text, html, or file. Default: text.' },
+                    { name: 'response_type', type: 'string', required: false, description: 'Response format: text or html. Default: text.' },
                 ],
                 example: {
                     url: 'https://example.com',
                     start_line: 1,
                     length: 50,
                     response_type: 'text',
+                },
+            },
+            {
+                name: 'get_file',
+                description: 'Download a file from a URL and embed it in the result (image, audio, or generic file resource). Use web_fetch for text/HTML pages.',
+                parameters: [
+                    { name: 'url', type: 'string', required: true, description: 'The HTTP or HTTPS URL of the file to embed.' },
+                ],
+                example: {
+                    url: 'https://example.com/file.pdf',
                 },
             },
         ],
@@ -136,6 +147,7 @@ export default function DocsPage() {
                     <span>Transport: <span className="text-primary font-medium">Streamable HTTP</span></span>
                     <span>Backend: <a className="text-accent hover:underline break-all" href={BACKEND_URL} target="_blank" rel="noopener noreferrer">{BACKEND_URL}</a></span>
                     <span>Health: <a className="text-accent hover:underline" href={`${BACKEND_URL}/healthz`} target="_blank" rel="noopener noreferrer">/healthz</a></span>
+                    <span>Web genre: <a className="text-accent hover:underline break-all" href={WEB_MCP_URL} target="_blank" rel="noopener noreferrer">{WEB_MCP_URL}</a></span>
                 </div>
             </section>
 
@@ -206,7 +218,7 @@ export default function DocsPage() {
             </div>
 
             <div className="mt-8 text-xs text-muted leading-relaxed">
-                Notes: MCP tool prompts/descriptions are in English. New tools are grouped by genre; large genres will be split into their own MCP endpoints (for example <span className="font-mono">/mcp/&lt;genre&gt;</span>).
+                Notes: MCP tool prompts/descriptions are in English. Genre routes are mounted automatically from the server registry — a new genre only needs its own <span className="font-mono">genre_&lt;name&gt;.go</span> file, no manual routing.
             </div>
         </div>
     );

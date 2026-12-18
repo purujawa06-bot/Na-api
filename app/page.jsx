@@ -137,7 +137,7 @@ export default function HomePage() {
             <ChannelPromo />
 
             <div className="grid grid-cols-2 gap-3 mb-8">
-                <StatsCard icon="fa-toolbox" count="1" label="MCP Tool" />
+                <StatsCard icon="fa-toolbox" count="2" label="MCP Tool" />
                 <StatsCard icon="fa-plug" count="/mcp" label="Endpoint" />
             </div>
 
@@ -170,7 +170,7 @@ export default function HomePage() {
             </h2>
             <div className="space-y-3 mb-8">
                 <FeatureItem icon="fa-plug" title="MCP Native" badge="New" desc="Tools disediakan lewat MCP endpoint agar mudah dipakai dari MCP client." />
-                <FeatureItem icon="fa-globe" title="Web Fetch" desc="Tool pertama untuk mengambil konten URL sebagai text, html, atau file (base64) dengan paging." />
+                <FeatureItem icon="fa-globe" title="Web Fetch & Get File" desc="Ambil konten halaman sebagai text/html dengan paging, atau embed file (gambar, audio, dokumen) langsung ke AI." />
                 <FeatureItem icon="fa-layer-group" title="Grouped by Category" desc="Ke depan tools akan dipisah per grup endpoint (mis. /mcp/downloader, /mcp/ai) agar tetap ringan." />
                 <FeatureItem icon="fa-bolt" title="Simple & Fast" desc="Backend Go/Fiber, response ringkas, dan mudah diintegrasikan." />
             </div>
