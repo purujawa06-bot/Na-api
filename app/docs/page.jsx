@@ -3,14 +3,14 @@ import { getDocsSpec } from '../../lib/docsService';
 import DocsClient from '../../components/DocsClient';
 
 export const metadata = {
-    title: 'Dokumentasi Lengkap | PuruBoy API',
-    description: 'Jelajahi dan coba langsung seluruh endpoint REST API PuruBoy. Dokumentasi interaktif untuk fitur AI (DeepSeek, Gemini, Flux), Downloader (TikTok, YouTube, IG), Anime Streaming, Search, dan Tools lengkap dengan Try It Out!',
-    keywords: ['Dokumentasi API PuruBoy', 'API Docs Indonesia', 'REST API Documentation', 'PuruBoy Endpoints', 'Cara Pakai PuruBoy API', 'API AI Documentation', 'Try API Online'],
+    title: 'Dokumentasi Lengkap | Puru Tools MCP',
+    description: 'Jelajahi dan coba langsung seluruh endpoint Puru Tools MCP. Dokumentasi interaktif untuk tools AI, downloader, search, dan utilitas.',
+    keywords: ['Dokumentasi Puru Tools MCP', 'MCP Tools Docs', 'MCP Server Indonesia', 'Puru Tools MCP Endpoints'],
     openGraph: {
-        title: 'Dokumentasi API - PuruBoy API',
-        description: 'Dokumentasi interaktif lengkap endpoint REST API PuruBoy. Coba langsung dari browser!',
+        title: 'Dokumentasi - Puru Tools MCP',
+        description: 'Dokumentasi interaktif lengkap endpoint Puru Tools MCP. Coba langsung dari browser!',
         url: 'http://na-api.puruboy.duckdns.org/docs',
-        siteName: 'PuruBoy API',
+        siteName: 'Puru Tools MCP',
         type: 'website',
     },
 };

@@ -1,4 +1,4 @@
-// Command server runs the Na-api backend written in Go.
+// Command server runs the Puru Tools MCP backend written in Go.
 package main
 
 import (
@@ -24,8 +24,8 @@ import (
 	"github.com/purujawa06-bot/na-api/backend/internal/deepseek"
 	"github.com/purujawa06-bot/na-api/backend/internal/downloader"
 	"github.com/purujawa06-bot/na-api/backend/internal/httpx"
+	"github.com/purujawa06-bot/na-api/backend/internal/mcpapi"
 	"github.com/purujawa06-bot/na-api/backend/internal/purtv"
-	"github.com/purujawa06-bot/na-api/backend/internal/purulocal"
 	"github.com/purujawa06-bot/na-api/backend/internal/reader"
 	"github.com/purujawa06-bot/na-api/backend/internal/rpg"
 	"github.com/purujawa06-bot/na-api/backend/internal/settings"
@@ -56,7 +56,7 @@ func main() {
 	content.Register(mux, deps)
 	deepseek.Register(mux, deps)
 	downloader.Register(mux, deps)
-	purulocal.Register(mux, deps)
+	mcpapi.Register(mux, deps)
 	purtv.Register(mux, deps)
 	reader.Register(mux, deps)
 	rpg.Register(mux, deps)
@@ -73,7 +73,7 @@ func main() {
 	})
 
 	app := fiber.New(fiber.Config{
-		AppName: "na-api",
+		AppName: "puru-tools-mcp",
 		// Uploads and JSON bodies share the same fasthttp limit; the default
 		// 4 MiB is too small for the image tools.
 		BodyLimit:    64 << 20,

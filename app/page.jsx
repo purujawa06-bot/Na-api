@@ -7,14 +7,14 @@ import { getDocsSpec } from '../lib/docsService';
 export const revalidate = 3600;
 
 export const metadata = {
-    title: 'PuruBoy API - Platform REST API Gratis untuk Developer Indonesia',
-    description: 'Beranda PuruBoy API. Platform REST API gratis dengan fitur AI Chat (DeepSeek, GPT, Gemini), Downloader (TikTok, YouTube, IG), Anime Streaming, dan Tools Developer. Cepat, stabil, dan gratis!',
-    keywords: ['PuruBoy API', 'REST API Gratis Indonesia', 'API AI Indonesia', 'TikTok Downloader', 'YouTube Downloader API', 'Anime API', 'Developer API', 'PuruBoy'],
+    title: 'PURU TOOLS MCP - Platform MCP Tools untuk Developer Indonesia',
+    description: 'Beranda Puru Tools MCP. Platform MCP tools dengan fitur AI, downloader, anime, dan utilitas developer.',
+    keywords: ['Puru Tools MCP', 'MCP Server', 'MCP Tools', 'API AI Indonesia', 'Developer Tools', 'PuruBoy'],
     openGraph: {
-        title: 'PuruBoy API - REST API Gratis Indonesia',
-        description: 'Platform REST API gratis untuk developer Indonesia. AI, Downloader, Anime, Tools — semua gratis!',
+        title: 'PURU TOOLS MCP - MCP Tools Indonesia',
+        description: 'Puru Tools MCP untuk developer Indonesia. AI, downloader, dan utilitas lewat MCP.',
         url: 'https://na-api-nue-api-e7bfd3f4.koyeb.app',
-        siteName: 'PuruBoy API',
+        siteName: 'Puru Tools MCP',
         type: 'website',
     },
 };
@@ -24,14 +24,14 @@ const Hero = () => (
         <div className="mb-4 relative z-20">
             <div className="inline-block relative">
                 <span className="text-[11px] bg-accent/10 text-accent border border-accent/20 px-3 py-1 rounded-full font-bold uppercase tracking-widest">
-                    <i class="fas fa-rocket mr-1.5"></i> Free & Open REST API
+                    <i class="fas fa-rocket mr-1.5"></i> MCP Tools Server
                 </span>
                 <span className="absolute -top-1 -right-2 w-3 h-3 bg-green-400 rounded-full border-2 border-[#09090b] animate-pulse z-10"></span>
             </div>
         </div>
         <PuruboyHeroAnim />
         <p className="text-secondary text-sm leading-relaxed max-w-sm mx-auto font-medium">
-            Platform API modular terbaik dengan integrasi AI, Downloader, dan Anime Streaming. Gratis, cepat, dan mudah digunakan.
+            Puru Tools MCP — kumpulan tools MCP dengan integrasi AI, downloader, dan utilitas. Gratis, cepat, dan mudah digunakan.
         </p>
         
         <div className="mt-8 flex flex-col gap-3 max-w-xs mx-auto">
@@ -119,59 +119,6 @@ const ChannelPromo = () => (
     </div>
 );
 
-const PuruLocalPromo = () => (
-    <div className="native-card overflow-hidden relative group mb-8 border-none ring-1 ring-white/10">
-        <div className="relative h-40 w-full bg-gradient-to-br from-emerald-900 via-gray-900 to-black flex items-center justify-center">
-            <div className="absolute inset-0 bg-[radial-gradient(circle_at_top,_rgba(16,185,129,0.25),_transparent_60%)]"></div>
-            <div className="relative z-10 text-center px-5">
-                <div className="w-14 h-14 mx-auto mb-2 rounded-2xl bg-white/10 border border-white/10 flex items-center justify-center overflow-hidden">
-                    <Image src="/favicon.ico" alt="puruLocal Bot" width={40} height={40} className="object-contain" unoptimized />
-                </div>
-                <div className="flex items-center justify-center gap-2 mb-1">
-                    <span className="bg-amber-500/15 text-amber-300 text-[10px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider border border-amber-500/20">
-                        <i className="fas fa-flask mr-1"></i>Experiment
-                    </span>
-                </div>
-                <h3 className="text-xl font-bold text-white drop-shadow-md">puruLocal Bot</h3>
-                <p className="text-[11px] text-gray-300 mt-1">WhatsApp bot lokal (whatsmeow) • Flutter APK • Auto-update</p>
-            </div>
-        </div>
-        <div className="p-5 pt-3 bg-[#121215]">
-            <p className="text-xs text-gray-400 mb-4 leading-relaxed">
-                Aplikasi bot WhatsApp sederhana: atur nama/nomor owner & bot, proteksi chat diri sendiri, koneksi via Pairing Code atau QR. Masih tahap percobaan (experiment) — fitur dan build dapat berubah.
-            </p>
-            <div className="grid grid-cols-1 gap-2">
-                <a
-                    href="https://github.com/purujawa06-bot/Na-api/releases/download/purulocal-experiment/app-release.apk"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3 rounded-xl transition-all active:scale-95 flex items-center justify-center gap-2 shadow-lg shadow-emerald-900/20"
-                >
-                    <i className="fas fa-download text-sm"></i>
-                    <span>Download APK (Experiment)</span>
-                </a>
-                <a
-                    href="https://github.com/purujawa06-bot/Na-api/releases/tag/purulocal-experiment"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="w-full bg-card border border-default hover:bg-white/5 text-secondary font-semibold py-2.5 rounded-xl transition-all active:scale-95 flex items-center justify-center gap-2"
-                >
-                    <i className="fab fa-github text-sm"></i>
-                    <span>Halaman Release & SHA-256</span>
-                </a>
-                <Link
-                    href="/blog"
-                    className="w-full bg-card border border-default hover:bg-white/5 text-secondary font-semibold py-2.5 rounded-xl transition-all active:scale-95 flex items-center justify-center gap-2"
-                >
-                    <i className="fas fa-newspaper text-sm"></i>
-                    <span>Info & Update di Blog</span>
-                </Link>
-            </div>
-            <p className="text-[10px] text-muted mt-3 text-center">Catatan: WhatsApp unofficial. Gunakan dengan bijak.</p>
-        </div>
-    </div>
-);
-
 const staticContributors = [
     {
         id: 7004559855,
@@ -200,7 +147,6 @@ export default async function HomePage() {
         <div className="pb-4">
             <Hero />
             
-            <PuruLocalPromo />
             <ChannelPromo />
 
             {/* Stats */}
@@ -305,7 +251,7 @@ export default async function HomePage() {
             {/* Footer CTA */}
             <div className="mt-8 p-5 native-card text-center border-dashed border-accent/30 bg-gradient-to-b from-accent/5 to-transparent">
                 <i className="fas fa-code text-accent text-2xl mb-3 block"></i>
-                <p className="text-xs text-secondary mb-4 leading-relaxed">Mulai integrasikan PuruBoy API ke proyek kamu sekarang. Gratis, tanpa auth.</p>
+                <p className="text-xs text-secondary mb-4 leading-relaxed">Mulai integrasikan Puru Tools MCP ke proyek kamu sekarang. Gratis, tanpa auth.</p>
                 <Link href="/docs" className="inline-flex items-center gap-2 bg-accent text-white text-sm font-bold px-6 py-3 rounded-xl shadow-lg shadow-accent/25 hover:bg-accent-hover transition-all active:scale-95">
                     <i className="fas fa-rocket text-sm"></i>
                     Mulai Sekarang

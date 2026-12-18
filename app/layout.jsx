@@ -20,22 +20,22 @@ export const viewport = {
 export const metadata = {
   metadataBase: new URL('http://na-api.puruboy.duckdns.org'),
   title: {
-    default: 'PuruBoy API - Platform REST API Gratis untuk Developer Indonesia',
-    template: '%s | PuruBoy API'
+    default: 'PURU TOOLS MCP - Platform MCP Tools untuk Developer Indonesia',
+    template: '%s | Puru Tools MCP'
   },
-  description: 'PuruBoy API adalah platform REST API gratis untuk developer Indonesia. Nikmati layanan AI Chat (DeepSeek, GPT, Gemini), Downloader (TikTok, YouTube, IG), Anime Streaming, dan Tools lengkap. Cepat, stabil, dan mudah diintegrasikan.',
-  keywords: ['PuruBoy API', 'REST API Gratis', 'API Indonesia', 'API AI Gratis', 'TikTok Downloader API', 'YouTube API Gratis', 'Anime Streaming API', 'Developer Tools', 'PuruBoy', 'API Publik Indonesia', 'Web Service API', 'Free REST API Indonesia'],
+  description: 'Puru Tools MCP adalah platform MCP tools untuk developer Indonesia. Menyediakan layanan AI, downloader, tools, dan utilitas yang dapat diakses lewat endpoint MCP.',
+  keywords: ['Puru Tools MCP', 'MCP Server', 'MCP Tools', 'API Indonesia', 'Developer Tools', 'PuruBoy', 'Model Context Protocol'],
   authors: [{ name: 'PuruBoy', url: 'https://github.com/purujawa06-bot' }],
   creator: 'PuruBoy',
-  publisher: 'PuruBoy',
+  publisher: 'Puru Tools MCP',
   alternates: {
     canonical: 'http://na-api.puruboy.duckdns.org',
   },
   openGraph: {
-    title: 'PuruBoy API - Platform REST API Gratis & Modular',
+    title: 'PURU TOOLS MCP - Platform MCP Tools',
     description: 'Akses ratusan endpoint API gratis untuk AI, Downloader, Anime, dan Tools. Dokumentasi lengkap, respons cepat, dan gratis untuk semua developer Indonesia.',
     url: 'http://na-api.puruboy.duckdns.org',
-    siteName: 'PuruBoy API',
+    siteName: 'Puru Tools MCP',
     locale: 'id_ID',
     type: 'website',
     images: [
@@ -43,13 +43,13 @@ export const metadata = {
         url: 'https://raw.githubusercontent.com/purujawa06-bot/Na-media/main/puruboy-ch.jpg',
         width: 1280,
         height: 1253,
-        alt: 'PuruBoy API - Platform REST API Gratis Indonesia',
+        alt: 'Puru Tools MCP',
       },
     ],
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'PuruBoy API - Platform REST API & Tools AI Gratis',
+    title: 'PURU TOOLS MCP - Platform MCP Tools',
     description: 'Platform REST API gratis untuk developer Indonesia dengan fitur AI, Downloader, Anime, dan Tools.',
     creator: '@puruboy',
     images: ['https://raw.githubusercontent.com/purujawa06-bot/Na-media/main/puruboy-ch.jpg'],

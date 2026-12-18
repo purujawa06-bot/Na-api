@@ -20,7 +20,7 @@ const QUOTE_MS = 4200;
 
 /**
  * PuruBoyHeroAnim — built-in looping hero animation (no logo).
- * Loop: [PuruBoy API anim] -> [quote slide] -> [PuruBoy API anim] -> [next quote] ... (10 quotes)
+ * Loop: [PURU TOOLS MCP anim] -> [quote slide] -> [PURU TOOLS MCP anim] -> [next quote] ... (10 quotes)
  * Theme-native: transparent bg, menyatu dengan --bg-main.
  * CSS + tiny timer, no external dep (AMAN buat CI).
  */
@@ -36,8 +36,8 @@ export default function PuruboyHeroAnim() {
   const isBrand = cycle % 2 === 0;
   const quoteIdx = Math.floor(cycle / 2) % QUOTES.length;
 
-  const word1 = 'PuruBoy';
-  const word2 = 'API';
+  const word1 = 'PURU TOOLS';
+  const word2 = 'MCP';
   const baseDelay = (i) => `${(i * 0.06).toFixed(2)}s`;
 
   return (

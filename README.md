@@ -1,10 +1,10 @@
-# PuruBoy API 🚀
+# PURU TOOLS MCP 🚀
 
 [![Next.js](https://img.shields.io/badge/Next.js-14+-black?logo=next.js)](https://nextjs.org)
 [![GitHub Pages](https://img.shields.io/badge/Deployed-GitHub%20Pages-green?logo=github)](http://na-api.puruboy.duckdns.org)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
-**PuruBoy API** adalah platform REST API berbasis Next.js yang menyediakan layanan AI, multimedia, pencarian konten, anime/manga, tools, dan berbagai utilitas developer dalam satu API.
+**Puru Tools MCP** adalah platform berbasis Next.js + Go yang menyediakan tools AI, multimedia, pencarian konten, anime/manga, dan utilitas developer, dengan endpoint MCP () sebagai arah utama.
 
 > Dokumentasi interaktif tersedia di **http://na-api.puruboy.duckdns.org/docs**. Gunakan halaman tersebut sebagai referensi endpoint, parameter, contoh request, dan response terbaru.
 
@@ -203,7 +203,7 @@ npm run build:full
 
 ## 📝 Sistem Dokumentasi Otomatis
 
-PuruBoy API menggunakan JSDoc pada route API untuk menghasilkan spesifikasi dokumentasi secara otomatis. Informasi seperti berikut dapat diekstrak dari route:
+Puru Tools MCP menggunakan JSDoc pada route API (legacy) untuk menghasilkan spesifikasi dokumentasi secara otomatis. Informasi seperti berikut dapat diekstrak dari route:
 
 - `@title`
 - `@summary`
@@ -245,4 +245,4 @@ Proyek ini didistribusikan di bawah **MIT License**. Lihat file `LICENSE` untuk 
 
 ---
 
-**PuruBoy API** — *Empowering developers with efficient tools.*
+**Puru Tools MCP** — *Empowering developers with MCP tools.*
