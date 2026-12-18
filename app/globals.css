@@ -109,6 +109,17 @@ body {
 @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
 .animate-fade-in { animation: fadeIn 0.4s ease-out forwards; }
 
+/* Docs accordion panels & custom search clear */
+@keyframes docsPanelIn {
+    from { opacity: 0; transform: translateY(-3px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+.docs-panel { animation: docsPanelIn 0.16s ease-out; }
+.docs-search::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; }
+@media (prefers-reduced-motion: reduce) {
+    .docs-panel { animation: none; }
+}
+
 @keyframes slideInRight {
     from { transform: translateX(100%); opacity: 0; }
     to { transform: translateX(0); opacity: 1; }

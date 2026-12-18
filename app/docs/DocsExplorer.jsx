@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 
 const BACKEND_URL = 'https://na-api-nue-api-e7bfd3f4.koyeb.app';
 const MCP_URL = BACKEND_URL + '/mcp';
@@ -70,109 +70,18 @@ const genres = [
 
 const totalTools = genres.reduce((sum, genre) => sum + genre.tools.length, 0);
 
+const TOOL_TABS = [
+    { id: 'params', label: 'Params' },
+    { id: 'example', label: 'Example' },
+    { id: 'response', label: 'Response' },
+];
+
 function pad2(n) {
     return String(n).padStart(2, '0');
 }
 
-function Chip({ children, tone = 'muted' }) {
-    const toneClass = tone === 'green'
-        ? 'bg-emerald-500/10 text-emerald-300 border-emerald-500/20'
-        : tone === 'amber'
-            ? 'bg-amber-500/10 text-amber-300 border-amber-500/20'
-            : tone === 'accent'
-                ? 'bg-accent/10 text-accent border-accent/20'
-                : 'bg-white/5 text-secondary border-default';
-    return (
-        <span className={'inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider border whitespace-nowrap ' + toneClass}>
-            {children}
-        </span>
-    );
-}
-
-function SectionLabel({ index, title, meta }) {
-    return (
-        <div className="flex items-center justify-between gap-3 mb-2.5">
-            <h4 className="flex items-center gap-2 text-[11px] font-bold text-muted uppercase tracking-widest">
-                <span className="font-mono text-accent">{index}</span>
-                {title}
-            </h4>
-            {meta ? <span className="text-[11px] text-muted">{meta}</span> : null}
-        </div>
-    );
-}
-
-function FieldList({ fields }) {
-    return (
-        <ul className="rounded-xl border border-default overflow-hidden">
-            {fields.map((field) => (
-                <li key={field.name} className="px-3.5 py-3 border-b border-default last:border-b-0 bg-white/[0.015]">
-                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5">
-                        <code className="font-mono text-sm text-accent break-all">{field.name}</code>
-                        <Chip>{field.type}</Chip>
-                        {field.required === true ? <Chip tone="amber">required</Chip> : null}
-                        {field.required === false ? <Chip>optional</Chip> : null}
-                    </div>
-                    <p className="text-xs text-secondary leading-relaxed mt-1.5">{field.description}</p>
-                </li>
-            ))}
-        </ul>
-    );
-}
-
-function CodeBlock({ code }) {
-    return (
-        <pre className="text-xs text-gray-300 bg-black/30 border border-default rounded-xl p-3.5 overflow-x-auto leading-relaxed">{code}</pre>
-    );
-}
-
-function ToolCard({ tool, genre, open, onToggle }) {
-    const requiredCount = tool.parameters.filter((p) => p.required).length;
-    const panelId = 'tool-' + genre.id + '-' + tool.name;
-
-    return (
-        <article className="native-card overflow-hidden">
-            <button
-                type="button"
-                onClick={onToggle}
-                aria-expanded={open}
-                aria-controls={panelId}
-                className="w-full text-left p-4 sm:p-5 flex items-start gap-3 min-h-[44px]"
-            >
-                <span className="flex-1 min-w-0">
-                    <span className="flex flex-wrap items-center gap-2">
-                        <code className="font-mono text-base font-bold text-primary break-all">{tool.name}</code>
-                        <Chip>{genre.name}</Chip>
-                        <Chip>{tool.parameters.length} param{tool.parameters.length === 1 ? '' : 's'}</Chip>
-                        {requiredCount > 0 ? <Chip tone="amber">{requiredCount} required</Chip> : null}
-                    </span>
-                    <span className="block text-sm text-secondary leading-relaxed mt-1.5">{tool.description}</span>
-                </span>
-                <i
-                    className={'fas fa-chevron-down text-accent text-xs mt-1.5 shrink-0 transition-transform duration-200 ' + (open ? 'rotate-180' : '')}
-                    aria-hidden="true"
-                ></i>
-            </button>
-
-            {open ? (
-                <div id={panelId} className="px-4 sm:px-5 pb-4 sm:pb-5">
-                    <div className="border-t border-default pt-4">
-                        <SectionLabel index="01" title="Parameters" meta={tool.parameters.length + ' field' + (tool.parameters.length === 1 ? '' : 's')} />
-                        <FieldList fields={tool.parameters} />
-                    </div>
-
-                    <div className="border-t border-default pt-4 mt-4">
-                        <SectionLabel index="02" title="Example Input" />
-                        <CodeBlock code={JSON.stringify(tool.example, null, 2)} />
-                    </div>
-
-                    <div className="border-t border-default pt-4 mt-4">
-                        <SectionLabel index="03" title="Response" meta={tool.response.kind} />
-                        <FieldList fields={tool.response.fields} />
-                    </div>
-                </div>
-            ) : null}
-        </article>
-    );
+function countLabel(n, word) {
+    return n + ' ' + word + (n === 1 ? '' : 's');
 }
 
 function matches(tool, genre, query) {
@@ -183,14 +92,268 @@ function matches(tool, genre, query) {
         genre.name,
         genre.id,
         ...tool.parameters.map((p) => p.name),
+        ...tool.response.fields.map((f) => f.name),
     ].join(' ').toLowerCase();
     return haystack.includes(query);
+}
+
+function Chevron({ open }) {
+    return (
+        <i
+            className={'fas fa-chevron-down shrink-0 text-[10px] text-zinc-500 transition-transform duration-200 ' + (open ? 'rotate-180' : '')}
+            aria-hidden="true"
+        ></i>
+    );
+}
+
+function CopyButton({ value, compact = false }) {
+    const [copied, setCopied] = useState(false);
+
+    useEffect(() => {
+        if (!copied) return undefined;
+        const timer = setTimeout(() => setCopied(false), 1600);
+        return () => clearTimeout(timer);
+    }, [copied]);
+
+    const handleCopy = async (event) => {
+        event.stopPropagation();
+        try {
+            await navigator.clipboard.writeText(value);
+            setCopied(true);
+        } catch {
+            setCopied(false);
+        }
+    };
+
+    return (
+        <button
+            type="button"
+            onClick={handleCopy}
+            aria-label={copied ? 'Copied' : 'Copy to clipboard'}
+            className={
+                compact
+                    ? 'grid h-8 w-8 shrink-0 place-items-center rounded-lg text-zinc-500 transition-colors hover:bg-white/[0.06] hover:text-zinc-200 active:scale-95'
+                    : 'inline-flex min-h-[28px] items-center gap-1.5 rounded-md px-2 text-[10px] font-semibold text-zinc-400 transition-colors hover:bg-white/[0.06] hover:text-zinc-200 active:scale-95'
+            }
+        >
+            <i className={'fas ' + (copied ? 'fa-check text-pink-400' : 'fa-copy') + ' text-[10px]'} aria-hidden="true"></i>
+            {compact ? null : <span>{copied ? 'Copied' : 'Copy'}</span>}
+        </button>
+    );
+}
+
+function Disclosure({ id, icon, title, meta, open, onToggle, children, accent = false }) {
+    return (
+        <div>
+            <button
+                type="button"
+                onClick={onToggle}
+                aria-expanded={open}
+                aria-controls={id}
+                className="flex min-h-[56px] w-full items-center gap-3 px-4 py-3 text-left transition-colors active:bg-white/[0.03]"
+            >
+                <span
+                    className={
+                        'grid h-8 w-8 shrink-0 place-items-center rounded-lg border ' +
+                        (accent
+                            ? 'border-pink-500/20 bg-pink-500/10 text-pink-400'
+                            : 'border-white/[0.06] bg-white/[0.03] text-zinc-500')
+                    }
+                >
+                    <i className={'fas ' + icon + ' text-[12px]'} aria-hidden="true"></i>
+                </span>
+                <span className="min-w-0 flex-1">
+                    <span className="block text-[13px] font-semibold text-zinc-100">{title}</span>
+                    {meta ? <span className="mt-0.5 block truncate text-[11px] text-zinc-500">{meta}</span> : null}
+                </span>
+                <Chevron open={open} />
+            </button>
+            {open ? (
+                <div id={id} className="docs-panel px-4 pb-4">
+                    {children}
+                </div>
+            ) : null}
+        </div>
+    );
+}
+
+function PanelMeta({ left, right }) {
+    return (
+        <div className="mb-2 flex items-center justify-between gap-2 px-0.5">
+            <span className="text-[10px] font-medium text-zinc-500">{left}</span>
+            {right ? <span className="shrink-0 text-[10px] text-zinc-600">{right}</span> : null}
+        </div>
+    );
+}
+
+function FieldList({ fields }) {
+    return (
+        <ul className="overflow-hidden rounded-xl border border-white/[0.06] bg-white/[0.02]">
+            {fields.map((field, index) => (
+                <li key={field.name + '-' + index} className="border-b border-white/[0.05] px-3.5 py-3 last:border-b-0">
+                    <div className="flex items-start justify-between gap-2">
+                        <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+                            <code className="break-all font-mono text-[12px] font-medium text-zinc-200">{field.name}</code>
+                            {field.required === true ? (
+                                <span className="text-[9px] font-bold uppercase tracking-wider text-pink-400">required</span>
+                            ) : null}
+                        </div>
+                        <span className="shrink-0 rounded-md bg-white/[0.04] px-1.5 py-0.5 font-mono text-[10px] text-zinc-500">
+                            {field.type}
+                        </span>
+                    </div>
+                    <p className="mt-1 text-[11.5px] leading-relaxed text-zinc-400">{field.description}</p>
+                </li>
+            ))}
+        </ul>
+    );
+}
+
+function CodeBlock({ code, label = 'JSON' }) {
+    return (
+        <div className="overflow-hidden rounded-xl border border-white/[0.06] bg-black/30">
+            <div className="flex items-center justify-between border-b border-white/[0.05] px-3 py-1.5">
+                <span className="font-mono text-[10px] text-zinc-500">{label}</span>
+                <CopyButton value={code} />
+            </div>
+            <pre className="overflow-x-auto p-3 font-mono text-[11px] leading-relaxed text-zinc-300">{code}</pre>
+        </div>
+    );
+}
+
+function EndpointRow({ label, value }) {
+    return (
+        <div className="flex items-center gap-1 px-3.5 py-2.5">
+            <div className="min-w-0 flex-1">
+                <p className="text-[10px] font-medium text-zinc-500">{label}</p>
+                <p className="mt-0.5 truncate font-mono text-[11px] text-zinc-300">{value}</p>
+            </div>
+            <CopyButton value={value} compact />
+            <a
+                href={value}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={'Open ' + label}
+                className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-zinc-500 transition-colors hover:bg-white/[0.06] hover:text-zinc-200 active:scale-95"
+            >
+                <i className="fas fa-arrow-up-right-from-square text-[10px]" aria-hidden="true"></i>
+            </a>
+        </div>
+    );
+}
+
+function ToolPanel({ tool, tab, onTab }) {
+    const requiredCount = tool.parameters.filter((p) => p.required).length;
+    const panelId = 'panel-' + tool.name;
+
+    return (
+        <div className="docs-panel px-4 pb-4">
+            <p className="mb-3 text-[11.5px] leading-relaxed text-zinc-400">{tool.description}</p>
+
+            <div
+                role="tablist"
+                aria-label={tool.name + ' details'}
+                className="grid grid-cols-3 gap-1 rounded-xl border border-white/[0.05] bg-black/20 p-1"
+            >
+                {TOOL_TABS.map((item) => {
+                    const active = tab === item.id;
+                    return (
+                        <button
+                            key={item.id}
+                            type="button"
+                            role="tab"
+                            id={'tab-' + tool.name + '-' + item.id}
+                            aria-controls={panelId}
+                            aria-selected={active}
+                            tabIndex={active ? 0 : -1}
+                            onClick={() => onTab(item.id)}
+                            className={
+                                'min-h-[34px] rounded-lg px-2 text-[11px] font-semibold transition-colors ' +
+                                (active
+                                    ? 'bg-white/[0.08] text-zinc-100 shadow-sm'
+                                    : 'text-zinc-500 hover:text-zinc-300')
+                            }
+                        >
+                            {item.label}
+                        </button>
+                    );
+                })}
+            </div>
+
+            <div id={panelId} role="tabpanel" aria-labelledby={'tab-' + tool.name + '-' + tab} className="mt-3">
+                {tab === 'params' ? (
+                    <>
+                        <PanelMeta
+                            left={countLabel(tool.parameters.length, 'field')}
+                            right={requiredCount > 0 ? requiredCount + ' required' : 'all optional'}
+                        />
+                        <FieldList fields={tool.parameters} />
+                    </>
+                ) : null}
+                {tab === 'example' ? (
+                    <CodeBlock code={JSON.stringify(tool.example, null, 2)} label="arguments.json" />
+                ) : null}
+                {tab === 'response' ? (
+                    <>
+                        <PanelMeta
+                            left={tool.response.kind}
+                            right={countLabel(tool.response.fields.length, 'field')}
+                        />
+                        <FieldList fields={tool.response.fields} />
+                    </>
+                ) : null}
+            </div>
+        </div>
+    );
+}
+
+function ToolRow({ tool, open, onToggle, tab, onTab }) {
+    const panelId = 'tool-panel-' + tool.name;
+
+    return (
+        <li>
+            <button
+                type="button"
+                onClick={onToggle}
+                aria-expanded={open}
+                aria-controls={panelId}
+                className="flex min-h-[56px] w-full items-center gap-3 px-4 py-3 text-left transition-colors active:bg-white/[0.03]"
+            >
+                <span
+                    className={
+                        'grid h-8 w-8 shrink-0 place-items-center rounded-lg border ' +
+                        (open
+                            ? 'border-pink-500/20 bg-pink-500/10 text-pink-400'
+                            : 'border-white/[0.06] bg-white/[0.03] text-zinc-500')
+                    }
+                >
+                    <i className="fas fa-code text-[12px]" aria-hidden="true"></i>
+                </span>
+                <span className="min-w-0 flex-1">
+                    <span className="flex items-center gap-2">
+                        <code className="truncate font-mono text-[13px] font-semibold text-zinc-100">{tool.name}</code>
+                        <span className="shrink-0 text-[10px] text-zinc-600">{countLabel(tool.parameters.length, 'param')}</span>
+                    </span>
+                    <span className="mt-0.5 block truncate text-[11px] text-zinc-500">{tool.description}</span>
+                </span>
+                <Chevron open={open} />
+            </button>
+            {open ? (
+                <div id={panelId}>
+                    <ToolPanel tool={tool} tab={tab} onTab={onTab} />
+                </div>
+            ) : null}
+        </li>
+    );
 }
 
 export default function DocsExplorer() {
     const [query, setQuery] = useState('');
     const [activeGenre, setActiveGenre] = useState('all');
-    const [collapsed, setCollapsed] = useState(() => new Set());
+    const [openGenre, setOpenGenre] = useState(genres[0] ? genres[0].id : null);
+    const [openTool, setOpenTool] = useState(null);
+    const [tab, setTab] = useState('params');
+    const [openConnect, setOpenConnect] = useState(null);
 
     const normalizedQuery = query.trim().toLowerCase();
 
@@ -207,209 +370,294 @@ export default function DocsExplorer() {
     const visibleCount = visibleGenres.reduce((sum, genre) => sum + genre.tools.length, 0);
     const isFiltering = normalizedQuery !== '' || activeGenre !== 'all';
 
-    const toggleTool = (id) => {
-        setCollapsed((prev) => {
-            const next = new Set(prev);
-            if (next.has(id)) {
-                next.delete(id);
-            } else {
-                next.add(id);
-            }
-            return next;
+    // When a search starts, make sure the matching genre is expanded so
+    // results are visible even if the user had collapsed it earlier.
+    useEffect(() => {
+        if (!normalizedQuery) return;
+        setOpenGenre((prev) => {
+            if (visibleGenres.some((genre) => genre.id === prev)) return prev;
+            return visibleGenres[0] ? visibleGenres[0].id : null;
         });
+    }, [normalizedQuery, visibleGenres]);
+
+    const toggleConnect = (id) => {
+        setOpenConnect((prev) => (prev === id ? null : id));
+    };
+
+    const selectGenre = (id) => {
+        setActiveGenre(id);
+        setOpenGenre(id === 'all' ? (genres[0] ? genres[0].id : null) : id);
+        setOpenTool(null);
+    };
+
+    const toggleTool = (id) => {
+        setOpenTool((prev) => (prev === id ? null : id));
+        setTab('params');
     };
 
     const resetFilters = () => {
         setQuery('');
         setActiveGenre('all');
+        setOpenTool(null);
     };
 
-    const quickConnect = JSON.stringify({
-        mcpServers: {
-            'puru-tools-mcp': { url: MCP_URL },
-            'puru-tools-mcp-web': { url: MCP_URL.replace('/mcp', '/mcp/web') },
+    const quickConnect = JSON.stringify(
+        {
+            mcpServers: {
+                'puru-tools-mcp': { url: MCP_URL },
+                'puru-tools-mcp-web': { url: MCP_URL.replace('/mcp', '/mcp/web') },
+            },
         },
-    }, null, 2);
+        null,
+        2
+    );
 
     const endpointLinks = [
-        { label: 'MCP endpoint (all genres)', value: MCP_URL },
-        { label: 'Web genre', value: MCP_URL.replace('/mcp', '/mcp/web') },
+        { label: 'All genres', value: MCP_URL },
+        { label: 'Web genre', value: BACKEND_URL + '/mcp/web' },
         { label: 'Health check', value: HEALTH_URL },
     ];
 
     return (
-        <div className="pb-6 animate-fade-in">
-            {/* Header */}
-            <header className="mb-5 pt-2">
-                <div className="flex flex-wrap items-center gap-2 mb-3">
-                    <Chip tone="accent">MCP Server</Chip>
-                    <Chip tone="green">v0.1.0</Chip>
-                    <Chip>{totalTools} tool{totalTools === 1 ? '' : 's'}</Chip>
-                    <Chip>{genres.length} genre{genres.length === 1 ? '' : 's'}</Chip>
+        <div className="mx-auto max-w-2xl animate-fade-in pb-4">
+            {/* Compact app header */}
+            <header className="mb-4 flex items-start gap-3">
+                <div className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl border border-pink-500/20 bg-pink-500/10 text-pink-400">
+                    <i className="fas fa-cubes text-lg" aria-hidden="true"></i>
                 </div>
-                <h1 className="text-2xl sm:text-3xl font-extrabold text-primary tracking-tight mb-2">Puru Tools MCP</h1>
-                <p className="text-secondary text-sm leading-relaxed max-w-2xl">
-                    MCP server documentation, organized by genre. Connect your MCP client to an endpoint below and use the available tools.
-                </p>
+                <div className="min-w-0 flex-1">
+                    <h1 className="text-lg font-bold leading-tight tracking-tight text-zinc-100">Puru Tools MCP</h1>
+                    <p className="mt-0.5 text-[11px] text-zinc-500">
+                        {countLabel(totalTools, 'tool')} · {countLabel(genres.length, 'genre')} · Streamable HTTP
+                    </p>
+                </div>
+                <span className="mt-0.5 shrink-0 rounded-full border border-white/[0.06] bg-white/[0.03] px-2 py-0.5 font-mono text-[10px] text-zinc-400">
+                    v0.1.0
+                </span>
             </header>
 
-            {/* Endpoints */}
-            <section className="native-card p-4 sm:p-5 mb-4" aria-label="Endpoints">
-                <SectionLabel index="A" title="Endpoints" meta="Streamable HTTP" />
-                <dl>
-                    {endpointLinks.map((row) => (
-                        <div key={row.label} className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-4 py-2.5 border-b border-default last:border-b-0">
-                            <dt className="text-xs font-bold text-muted uppercase tracking-wider sm:w-52 shrink-0">{row.label}</dt>
-                            <dd className="min-w-0">
-                                <a
-                                    href={row.value}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="font-mono text-sm text-accent break-all hover:underline"
-                                >
-                                    {row.value}
-                                </a>
-                            </dd>
-                        </div>
-                    ))}
-                </dl>
-            </section>
+            <p className="mb-4 text-[12px] leading-relaxed text-zinc-500">
+                Browse tools by genre. Tap a section to expand it, then switch tabs to inspect parameters, examples, and responses.
+            </p>
 
-            {/* Quick connect */}
-            <section className="native-card p-4 sm:p-5 mb-5" aria-label="Quick connect">
-                <SectionLabel index="B" title="Quick Connect" meta="MCP client config" />
-                <CodeBlock code={quickConnect} />
-            </section>
-
-            {/* Toolbar: search + genre filter (sticky, mobile friendly) */}
-            <div className="sticky top-3 md:top-24 z-30 mb-5 rounded-2xl border border-default bg-card/95 backdrop-blur-md p-3 shadow-lg">
+            {/* Search */}
+            <div className="relative mb-3">
+                <i
+                    className="fas fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-[12px] text-zinc-500"
+                    aria-hidden="true"
+                ></i>
                 <label htmlFor="docs-search" className="sr-only">Search tools</label>
-                <div className="relative">
-                    <i className="fas fa-search absolute left-3.5 top-1/2 -translate-y-1/2 text-muted text-sm" aria-hidden="true"></i>
-                    <input
-                        id="docs-search"
-                        type="search"
-                        value={query}
-                        onChange={(e) => setQuery(e.target.value)}
-                        placeholder="Search tools, params, genres..."
-                        className="w-full min-h-[44px] rounded-xl bg-input/60 border border-default pl-10 pr-10 py-2.5 text-sm text-primary placeholder:text-muted outline-none focus:border-accent/50"
-                    />
-                    {query ? (
-                        <button
-                            type="button"
-                            onClick={() => setQuery('')}
-                            aria-label="Clear search"
-                            className="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-lg flex items-center justify-center text-muted hover:text-primary"
-                        >
-                            <i className="fas fa-times text-xs" aria-hidden="true"></i>
-                        </button>
-                    ) : null}
-                </div>
-
-                <div className="mt-3 flex gap-2 overflow-x-auto pb-1 -mx-1 px-1" role="group" aria-label="Filter by genre">
+                <input
+                    id="docs-search"
+                    type="search"
+                    value={query}
+                    onChange={(e) => {
+                        setQuery(e.target.value);
+                        setOpenTool(null);
+                    }}
+                    placeholder="Search tools or parameters"
+                    className="docs-search h-11 w-full rounded-xl border border-white/[0.06] bg-white/[0.03] pl-9 pr-9 text-[13px] text-zinc-100 outline-none transition-colors placeholder:text-zinc-600 focus:border-pink-500/30 focus:bg-white/[0.05]"
+                />
+                {query ? (
                     <button
                         type="button"
-                        onClick={() => setActiveGenre('all')}
-                        aria-pressed={activeGenre === 'all'}
-                        className={'shrink-0 min-h-[40px] px-3.5 rounded-full border text-xs font-bold transition-colors ' + (activeGenre === 'all'
-                            ? 'bg-accent text-white border-accent'
-                            : 'bg-white/5 text-secondary border-default hover:text-primary')}
+                        onClick={() => {
+                            setQuery('');
+                            setOpenTool(null);
+                        }}
+                        aria-label="Clear search"
+                        className="absolute right-2 top-1/2 grid h-7 w-7 -translate-y-1/2 place-items-center rounded-md text-zinc-500 transition-colors hover:bg-white/[0.06] hover:text-zinc-300"
                     >
-                        All Genres ({totalTools})
+                        <i className="fas fa-xmark text-[11px]" aria-hidden="true"></i>
+                    </button>
+                ) : null}
+            </div>
+
+            {/* Genre filter: only useful when more than one genre exists */}
+            {genres.length > 1 ? (
+                <div className="-mx-1 mb-3 flex gap-2 overflow-x-auto px-1 pb-1" role="group" aria-label="Filter by genre">
+                    <button
+                        type="button"
+                        onClick={() => selectGenre('all')}
+                        aria-pressed={activeGenre === 'all'}
+                        className={
+                            'shrink-0 rounded-full border px-3 py-1.5 text-[11px] font-semibold transition-colors ' +
+                            (activeGenre === 'all'
+                                ? 'border-pink-500/30 bg-pink-500/[0.15] text-pink-300'
+                                : 'border-white/[0.06] bg-white/[0.03] text-zinc-400 hover:text-zinc-200')
+                        }
+                    >
+                        All ({totalTools})
                     </button>
                     {genres.map((genre) => (
                         <button
                             key={genre.id}
                             type="button"
-                            onClick={() => setActiveGenre(genre.id)}
+                            onClick={() => selectGenre(genre.id)}
                             aria-pressed={activeGenre === genre.id}
-                            className={'shrink-0 min-h-[40px] inline-flex items-center gap-1.5 px-3.5 rounded-full border text-xs font-bold transition-colors ' + (activeGenre === genre.id
-                                ? 'bg-accent text-white border-accent'
-                                : 'bg-white/5 text-secondary border-default hover:text-primary')}
+                            className={
+                                'inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-[11px] font-semibold transition-colors ' +
+                                (activeGenre === genre.id
+                                    ? 'border-pink-500/30 bg-pink-500/[0.15] text-pink-300'
+                                    : 'border-white/[0.06] bg-white/[0.03] text-zinc-400 hover:text-zinc-200')
+                            }
                         >
-                            <i className={'fas ' + genre.icon} aria-hidden="true"></i>
+                            <i className={'fas ' + genre.icon + ' text-[10px]'} aria-hidden="true"></i>
                             {genre.name} ({genre.tools.length})
                         </button>
                     ))}
                 </div>
+            ) : null}
 
-                {isFiltering ? (
-                    <p className="text-[11px] text-muted mt-2 px-1">
-                        Showing {visibleCount} of {totalTools} tool{totalTools === 1 ? '' : 's'}
-                    </p>
-                ) : null}
-            </div>
+            {/* Connection: both rows collapsed by default to keep the first screen short */}
+            {!isFiltering ? (
+                <section className="mb-4 overflow-hidden rounded-2xl border border-white/[0.06] bg-card">
+                    <Disclosure
+                        id="connect-endpoints"
+                        icon="fa-link"
+                        title="Endpoints"
+                        meta={countLabel(endpointLinks.length, 'route')}
+                        open={openConnect === 'endpoints'}
+                        onToggle={() => toggleConnect('endpoints')}
+                    >
+                        <div className="overflow-hidden rounded-xl border border-white/[0.06] bg-white/[0.02]">
+                            {endpointLinks.map((row, index) => (
+                                <div key={row.label} className={index > 0 ? 'border-t border-white/[0.05]' : ''}>
+                                    <EndpointRow label={row.label} value={row.value} />
+                                </div>
+                            ))}
+                        </div>
+                    </Disclosure>
+                    <div className="h-px bg-white/[0.05]"></div>
+                    <Disclosure
+                        id="connect-config"
+                        icon="fa-terminal"
+                        title="Client config"
+                        meta="mcp.json · copy and paste"
+                        open={openConnect === 'config'}
+                        onToggle={() => toggleConnect('config')}
+                    >
+                        <CodeBlock code={quickConnect} label="mcp.json" />
+                    </Disclosure>
+                </section>
+            ) : null}
 
-            {/* Genre sections */}
-            {visibleGenres.length === 0 ? (
-                <section className="native-card p-6 text-center">
-                    <div className="w-12 h-12 mx-auto mb-3 rounded-2xl bg-accent/10 border border-accent/20 flex items-center justify-center text-accent">
-                        <i className="fas fa-search" aria-hidden="true"></i>
-                    </div>
-                    <h2 className="text-base font-bold text-primary mb-1">No tools found</h2>
-                    <p className="text-sm text-secondary mb-4">Nothing matches your current search and genre filter.</p>
+            {isFiltering ? (
+                <div className="mb-2 flex items-center justify-between gap-2 px-1">
+                    <span className="text-[11px] text-zinc-500">{countLabel(visibleCount, 'tool')} found</span>
                     <button
                         type="button"
                         onClick={resetFilters}
-                        className="min-h-[44px] inline-flex items-center gap-2 bg-accent hover:bg-accent-hover text-white text-sm font-bold px-5 rounded-xl transition-colors"
+                        className="text-[11px] font-semibold text-pink-400 transition-colors hover:text-pink-300"
                     >
-                        <i className="fas fa-rotate-left text-xs" aria-hidden="true"></i>
+                        Reset
+                    </button>
+                </div>
+            ) : null}
+
+            {/* Genre sections */}
+            {visibleGenres.length === 0 ? (
+                <section className="rounded-2xl border border-white/[0.06] bg-card p-6 text-center">
+                    <div className="mx-auto mb-3 grid h-11 w-11 place-items-center rounded-2xl border border-white/[0.06] bg-white/[0.03] text-zinc-500">
+                        <i className="fas fa-magnifying-glass" aria-hidden="true"></i>
+                    </div>
+                    <h2 className="text-sm font-semibold text-zinc-100">No tools found</h2>
+                    <p className="mt-1 text-[11px] text-zinc-500">Try another keyword or genre.</p>
+                    <button
+                        type="button"
+                        onClick={resetFilters}
+                        className="mt-4 inline-flex min-h-[40px] items-center gap-2 rounded-xl bg-pink-600 px-4 text-[12px] font-semibold text-white transition-colors hover:bg-pink-500 active:scale-[0.98]"
+                    >
+                        <i className="fas fa-rotate-left text-[10px]" aria-hidden="true"></i>
                         Reset filter
                     </button>
                 </section>
             ) : (
-                <div className="space-y-10">
+                <div className="space-y-3">
                     {visibleGenres.map((genre) => {
                         const genreIndex = genres.findIndex((g) => g.id === genre.id);
+                        const genreOpen = openGenre === genre.id;
                         const headingId = 'genre-' + genre.id;
                         return (
-                            <section key={genre.id} id={headingId} aria-labelledby={headingId + '-title'} className="scroll-mt-40 md:scroll-mt-48">
-                                <header className="flex items-start gap-3 mb-4">
-                                    <span className="w-11 h-11 shrink-0 rounded-xl bg-accent/10 border border-accent/20 flex items-center justify-center text-accent">
-                                        <i className={'fas ' + genre.icon} aria-hidden="true"></i>
+                            <section
+                                key={genre.id}
+                                aria-labelledby={headingId}
+                                className="overflow-hidden rounded-2xl border border-white/[0.06] bg-card"
+                            >
+                                <button
+                                    type="button"
+                                    onClick={() => setOpenGenre((prev) => (prev === genre.id ? null : genre.id))}
+                                    aria-expanded={genreOpen}
+                                    aria-controls={headingId + '-panel'}
+                                    className="flex min-h-[64px] w-full items-center gap-3 px-4 py-3.5 text-left transition-colors active:bg-white/[0.03]"
+                                >
+                                    <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-pink-500/20 bg-pink-500/10 text-pink-400">
+                                        <i className={'fas ' + genre.icon + ' text-sm'} aria-hidden="true"></i>
                                     </span>
                                     <span className="min-w-0 flex-1">
-                                        <span className="flex flex-wrap items-center gap-2">
-                                            <span className="font-mono text-[11px] font-bold text-accent">{pad2(genreIndex + 1)}</span>
-                                            <h2 id={headingId + '-title'} className="text-lg font-bold text-primary">{genre.name}</h2>
-                                            <Chip>{genre.tools.length} tool{genre.tools.length === 1 ? '' : 's'}</Chip>
+                                        <span className="flex items-center gap-2">
+                                            <span className="font-mono text-[10px] text-zinc-600">{pad2(genreIndex + 1)}</span>
+                                            <h2 id={headingId} className="text-sm font-bold text-zinc-100">{genre.name}</h2>
+                                            <span className="rounded-full border border-white/[0.06] bg-white/[0.03] px-1.5 py-0.5 text-[9px] font-semibold text-zinc-500">
+                                                {countLabel(genre.tools.length, 'tool')}
+                                            </span>
                                         </span>
-                                        <span className="block text-sm text-secondary leading-relaxed mt-1">{genre.description}</span>
-                                        <a
-                                            href={BACKEND_URL + genre.endpoint}
-                                            target="_blank"
-                                            rel="noopener noreferrer"
-                                            className="inline-block font-mono text-[11px] sm:text-xs text-accent bg-accent/10 border border-accent/20 rounded-md px-2 py-1 mt-2 break-all hover:underline"
-                                        >
-                                            {BACKEND_URL + genre.endpoint}
-                                        </a>
+                                        <span className="mt-0.5 block truncate text-[11px] text-zinc-500">{genre.description}</span>
                                     </span>
-                                </header>
+                                    <Chevron open={genreOpen} />
+                                </button>
 
-                                <div className="space-y-3 sm:space-y-4">
-                                    {genre.tools.map((tool) => {
-                                        const toolId = genre.id + ':' + tool.name;
-                                        const open = normalizedQuery !== '' ? true : !collapsed.has(toolId);
-                                        return (
-                                            <ToolCard
-                                                key={tool.name}
-                                                tool={tool}
-                                                genre={genre}
-                                                open={open}
-                                                onToggle={() => toggleTool(toolId)}
-                                            />
-                                        );
-                                    })}
-                                </div>
+                                {genreOpen ? (
+                                    <div id={headingId + '-panel'} className="docs-panel border-t border-white/[0.06]">
+                                        <div className="flex items-center gap-2 border-b border-white/[0.05] bg-white/[0.02] px-4 py-2">
+                                            <i className="fas fa-link text-[9px] text-zinc-600" aria-hidden="true"></i>
+                                            <code className="min-w-0 flex-1 truncate font-mono text-[10px] text-zinc-400">
+                                                {BACKEND_URL + genre.endpoint}
+                                            </code>
+                                            <CopyButton value={BACKEND_URL + genre.endpoint} compact />
+                                        </div>
+                                        <ul className="divide-y divide-white/[0.05]">
+                                            {genre.tools.map((tool) => (
+                                                <ToolRow
+                                                    key={tool.name}
+                                                    tool={tool}
+                                                    open={openTool === genre.id + ':' + tool.name}
+                                                    onToggle={() => toggleTool(genre.id + ':' + tool.name)}
+                                                    tab={tab}
+                                                    onTab={setTab}
+                                                />
+                                            ))}
+                                        </ul>
+                                    </div>
+                                ) : null}
                             </section>
                         );
                     })}
                 </div>
             )}
 
-            <footer className="mt-8 border-t border-default pt-4 text-xs text-muted leading-relaxed">
-                Notes: MCP tool prompts/descriptions are in English. Genre routes are mounted automatically from the server registry — a new genre only needs its own <span className="font-mono">genre_&lt;name&gt;.go</span> file, no manual routing.
-            </footer>
+            {/* About, also collapsed to avoid a wall of notes */}
+            {!isFiltering ? (
+                <section className="mt-4 overflow-hidden rounded-2xl border border-white/[0.06] bg-card">
+                    <Disclosure
+                        id="docs-about"
+                        icon="fa-circle-info"
+                        title="About"
+                        meta="Server notes"
+                        open={openConnect === 'about'}
+                        onToggle={() => toggleConnect('about')}
+                    >
+                        <p className="text-[11.5px] leading-relaxed text-zinc-400">
+                            Tool descriptions are written in English. Genre endpoints are mounted automatically from the server registry, so a
+                            new genre only needs a{' '}
+                            <code className="rounded bg-white/[0.06] px-1 py-0.5 font-mono text-[10px] text-zinc-300">
+                                genre_&lt;name&gt;.go
+                            </code>{' '}
+                            file.
+                        </p>
+                    </Disclosure>
+                </section>
+            ) : null}
         </div>
     );
 }
