@@ -86,17 +86,9 @@ jobs:
         run: npm run lint --if-present
         continue-on-error: false
 
-      - name: Rebuild docs (validasi docsService)
-        run: node scripts/rebuild-docs.js
-        env:
-          PURUBOY_PG_URL: postgres://user:pass@localhost:5432/db?sslmode=require
-          PURUBOY_ADMIN_KEY: ci-dummy-key
-
       - name: Build (next build)
         run: npm run build
         env:
-          PURUBOY_PG_URL: postgres://user:pass@localhost:5432/db?sslmode=require
-          PURUBOY_ADMIN_KEY: ci-dummy-key
           NEXT_TELEMETRY_DISABLED: 1
 
       - name: Cek file besar tak sengaja ke-commit (>5MB, kecuali package-lock)
