@@ -14,22 +14,12 @@ import (
 
 	"github.com/gofiber/fiber/v3"
 
-	"github.com/purujawa06-bot/na-api/backend/internal/agenttools"
-	"github.com/purujawa06-bot/na-api/backend/internal/ai"
 	"github.com/purujawa06-bot/na-api/backend/internal/app"
 	"github.com/purujawa06-bot/na-api/backend/internal/cache"
 	"github.com/purujawa06-bot/na-api/backend/internal/config"
-	"github.com/purujawa06-bot/na-api/backend/internal/content"
 	"github.com/purujawa06-bot/na-api/backend/internal/db"
-	"github.com/purujawa06-bot/na-api/backend/internal/deepseek"
-	"github.com/purujawa06-bot/na-api/backend/internal/downloader"
 	"github.com/purujawa06-bot/na-api/backend/internal/httpx"
 	"github.com/purujawa06-bot/na-api/backend/internal/mcpapi"
-	"github.com/purujawa06-bot/na-api/backend/internal/purtv"
-	"github.com/purujawa06-bot/na-api/backend/internal/reader"
-	"github.com/purujawa06-bot/na-api/backend/internal/rpg"
-	"github.com/purujawa06-bot/na-api/backend/internal/settings"
-	"github.com/purujawa06-bot/na-api/backend/internal/tools"
 )
 
 func main() {
@@ -44,23 +34,13 @@ func main() {
 	defer store.Close()
 
 	deps := &app.Deps{
-		Config:   cfg,
-		DB:       store,
-		Cache:    cache.New(300),
-		Settings: settings.New(store),
+		Config: cfg,
+		DB:     store,
+		Cache:  cache.New(300),
 	}
 
 	mux := http.NewServeMux()
-	ai.Register(mux, deps)
-	agenttools.Register(mux, deps)
-	content.Register(mux, deps)
-	deepseek.Register(mux, deps)
-	downloader.Register(mux, deps)
 	mcpapi.Register(mux, deps)
-	purtv.Register(mux, deps)
-	reader.Register(mux, deps)
-	rpg.Register(mux, deps)
-	tools.Register(mux, deps)
 
 	mux.HandleFunc("/healthz", func(w http.ResponseWriter, _ *http.Request) {
 		httpx.JSON(w, http.StatusOK, map[string]any{
@@ -73,22 +53,18 @@ func main() {
 	})
 
 	app := fiber.New(fiber.Config{
-		AppName: "puru-tools-mcp",
-		// Uploads and JSON bodies share the same fasthttp limit; the default
-		// 4 MiB is too small for the image tools.
+		AppName:      "puru-tools-mcp",
 		BodyLimit:    64 << 20,
 		ReadTimeout:  5 * time.Minute,
 		WriteTimeout: 5 * time.Minute,
 		IdleTimeout:  2 * time.Minute,
 	})
-	// One catch-all bridge keeps the existing net/http routing and middleware
-	// while Fiber owns the connection handling.
 	app.Use(fiberBridge{handler: withMiddleware(mux)}.Serve)
 
 	addr := ":" + strconv.Itoa(cfg.Port)
 	var shuttingDown atomic.Bool
 	go func() {
-		log.Printf("[startup] Na-api Go backend (fiber) listening on %s (backend url %s)", addr, cfg.BackendURL)
+		log.Printf("[startup] Puru Tools MCP backend (fiber) listening on %s (backend url %s)", addr, cfg.BackendURL)
 		if err := app.Listen(addr, fiber.ListenConfig{DisableStartupMessage: true}); err != nil && !shuttingDown.Load() {
 			log.Fatalf("[fatal] server error: %v", err)
 		}

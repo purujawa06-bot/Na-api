@@ -2,3 +2,5 @@ backend/internal/ai/freeanonymous.go:generateFreeAnonymous - Sends one prompt to
 backend/internal/ai/freeanonymous.go:refreshFreeAnonymousSession - Opens/renews anonymous session cookie
 backend/internal/tools/noiseremover.go:noiseRemover - Endpoint audio noise remover via nirkyy-a.hf.space DeepFilterNet (NDJSON)
 backend/internal/mcpapi/register.go - MCP server (go-sdk/mcp) endpoint /mcp untuk arah baru Puru API MCP.
+backend/internal/mcpapi/register.go - MCP server (go-sdk/mcp) endpoint /mcp; tool: web_fetch (url,start_line,length,response_type).
+app/docs/page.jsx - UI docs MCP (static, manual).
