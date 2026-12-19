@@ -9,12 +9,12 @@ func init() {
 func addSpeechmaTools(server *mcp.Server) {
 	mcp.AddTool(server, &mcp.Tool{
 		Name:        "speechma_captcha",
-		Description: "Get a SpeechMa captcha challenge: an image plus token, expiry, and session cookie as metadata text. Show the image, then pass the entered code with the token and cookie to speechma_tts. This tool only issues the challenge; it generates no speech.",
+		Description: "Get a SpeechMa captcha challenge, upload its image to tmpfiles.org, and return the direct download URL plus token, expiry, and cookie. Show the image at download_url to the user, then pass the entered code with the token and cookie to speechma_tts.",
 	}, speechmaCaptcha)
 
 	mcp.AddTool(server, &mcp.Tool{
 		Name:        "speechma_tts",
-		Description: "Verify a SpeechMa captcha code and generate speech audio (MP3) for text in a chosen voice. Returns the audio as an embedded audio content block. Use speechma_captcha first to get the token and cookie.",
+		Description: "Verify a SpeechMa captcha code and generate speech audio (MP3) for text in a chosen voice, uploaded to tmpfiles.org. Returns the direct download URL as structured output. Use speechma_captcha first to get the token and cookie.",
 	}, speechmaTTS)
 
 	mcp.AddTool(server, &mcp.Tool{

@@ -100,7 +100,7 @@ func webFetch(ctx context.Context, _ *mcp.CallToolRequest, input webFetchInput) 
 	switch responseType {
 	case "text", "html":
 	default:
-		return nil, webFetchOutput{}, fmt.Errorf("response_type must be one of: text, html (use get_file to embed files)")
+		return nil, webFetchOutput{}, fmt.Errorf("response_type must be one of: text, html (use http_request for custom requests)")
 	}
 
 	startLine := input.StartLine

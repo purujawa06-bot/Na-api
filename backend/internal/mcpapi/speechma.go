@@ -61,6 +61,23 @@ type speechmaVerifyResponse struct {
 	Pass    string `json:"pass"`
 }
 
+type speechmaCaptchaOutput struct {
+	DownloadURL string `json:"download_url"`
+	Token       string `json:"token"`
+	Expires     int64  `json:"expires"`
+	Cookie      string `json:"cookie"`
+}
+
+type speechmaTTSOutput struct {
+	DownloadURL string `json:"download_url"`
+	Voice       string `json:"voice"`
+	MimeType    string `json:"mime_type"`
+	SizeBytes   int    `json:"size_bytes"`
+	Status      int    `json:"status"`
+	Cookie      string `json:"cookie"`
+	TextRunes   int    `json:"text_runes"`
+}
+
 func newSpeechmaClient(cookie string) (*http.Client, error) {
 	jar, err := cookiejar.New(nil)
 	if err != nil {
@@ -129,55 +146,57 @@ func readSpeechmaBody(resp *http.Response, maxBytes int64) ([]byte, bool, error)
 	return body, false, nil
 }
 
-// speechmaCaptcha issues a fresh captcha challenge and returns the metadata
-// as a JSON text block plus the challenge image as an ImageContent block.
-func speechmaCaptcha(ctx context.Context, _ *mcp.CallToolRequest, input speechmaCaptchaInput) (*mcp.CallToolResult, any, error) {
+// speechmaCaptcha issues a fresh captcha challenge, uploads the image to
+// tmpfiles.org, and returns its direct download URL with token and cookie.
+func speechmaCaptcha(ctx context.Context, _ *mcp.CallToolRequest, input speechmaCaptchaInput) (*mcp.CallToolResult, speechmaCaptchaOutput, error) {
 	client, err := newSpeechmaClient(input.Cookie)
 	if err != nil {
-		return nil, nil, err
+		return nil, speechmaCaptchaOutput{}, err
 	}
 
 	path := fmt.Sprintf("/com.api/captcha/captcha.php?t=%d", time.Now().UnixMilli())
 	req, err := newSpeechmaRequest(ctx, http.MethodGet, path, nil)
 	if err != nil {
-		return nil, nil, err
+		return nil, speechmaCaptchaOutput{}, err
 	}
 	req.Header.Set("Accept", "application/json")
 
 	resp, err := client.Do(req)
 	if err != nil {
-		return nil, nil, fmt.Errorf("captcha request failed: %w", err)
+		return nil, speechmaCaptchaOutput{}, fmt.Errorf("captcha request failed: %w", err)
 	}
 	defer resp.Body.Close()
 
 	raw, _, err := readSpeechmaBody(resp, 1<<20)
 	if err != nil {
-		return nil, nil, err
+		return nil, speechmaCaptchaOutput{}, err
 	}
 	var challenge speechmaCaptchaResponse
 	if err := json.Unmarshal(raw, &challenge); err != nil {
-		return nil, nil, fmt.Errorf("parse captcha response (status %d): %w", resp.StatusCode, err)
+		return nil, speechmaCaptchaOutput{}, fmt.Errorf("parse captcha response (status %d): %w", resp.StatusCode, err)
 	}
 	if !challenge.Success || challenge.Token == "" {
-		return nil, nil, fmt.Errorf("captcha request failed (status %d): %s", resp.StatusCode, snippet(raw))
+		return nil, speechmaCaptchaOutput{}, fmt.Errorf("captcha request failed (status %d): %s", resp.StatusCode, snippet(raw))
 	}
 
-	imgData, mimeType, err := decodeSpeechmaImage(challenge.Img)
+	imgData, _, err := decodeSpeechmaImage(challenge.Img)
 	if err != nil {
-		return nil, nil, err
+		return nil, speechmaCaptchaOutput{}, err
+	}
+	if len(imgData) == 0 {
+		return nil, speechmaCaptchaOutput{}, fmt.Errorf("captcha response contained no image")
+	}
+	downloadURL, err := uploadToTmpfiles(ctx, "captcha.png", imgData)
+	if err != nil {
+		return nil, speechmaCaptchaOutput{}, fmt.Errorf("upload captcha image: %w", err)
 	}
 
-	meta, _ := json.Marshal(map[string]any{
-		"token":   challenge.Token,
-		"expires": challenge.Expires,
-		"cookie":  speechmaCookieHeader(client),
-	})
-
-	content := []mcp.Content{&mcp.TextContent{Text: string(meta)}}
-	if len(imgData) > 0 {
-		content = append(content, &mcp.ImageContent{Data: imgData, MIMEType: mimeType})
-	}
-	return &mcp.CallToolResult{Content: content}, nil, nil
+	return nil, speechmaCaptchaOutput{
+		DownloadURL: downloadURL,
+		Token:       challenge.Token,
+		Expires:     challenge.Expires,
+		Cookie:      speechmaCookieHeader(client),
+	}, nil
 }
 
 func decodeSpeechmaImage(img string) ([]byte, string, error) {
@@ -204,21 +223,21 @@ func decodeSpeechmaImage(img string) ([]byte, string, error) {
 	return decoded, mimeType, nil
 }
 
-// speechmaTTS verifies the captcha, warms the voice cache (best effort), and
-// generates the speech audio, returned as an AudioContent block with a JSON
-// metadata text block.
-func speechmaTTS(ctx context.Context, _ *mcp.CallToolRequest, input speechmaTTSInput) (*mcp.CallToolResult, any, error) {
+// speechmaTTS verifies the captcha, warms the voice cache (best effort),
+// generates the speech audio, uploads it to tmpfiles.org, and returns the
+// direct download URL as structured output.
+func speechmaTTS(ctx context.Context, _ *mcp.CallToolRequest, input speechmaTTSInput) (*mcp.CallToolResult, speechmaTTSOutput, error) {
 	text := strings.TrimSpace(input.Text)
 	if text == "" {
-		return nil, nil, fmt.Errorf("text is required")
+		return nil, speechmaTTSOutput{}, fmt.Errorf("text is required")
 	}
 	code := strings.TrimSpace(input.CaptchaCode)
 	if code == "" {
-		return nil, nil, fmt.Errorf("captcha_code is required (get one from speechma_captcha)")
+		return nil, speechmaTTSOutput{}, fmt.Errorf("captcha_code is required (get one from speechma_captcha)")
 	}
 	token := strings.TrimSpace(input.CaptchaToken)
 	if token == "" {
-		return nil, nil, fmt.Errorf("captcha_token is required (get one from speechma_captcha)")
+		return nil, speechmaTTSOutput{}, fmt.Errorf("captcha_token is required (get one from speechma_captcha)")
 	}
 	voice := strings.TrimSpace(input.Voice)
 	if voice == "" {
@@ -227,7 +246,7 @@ func speechmaTTS(ctx context.Context, _ *mcp.CallToolRequest, input speechmaTTSI
 
 	client, err := newSpeechmaClient(input.Cookie)
 	if err != nil {
-		return nil, nil, err
+		return nil, speechmaTTSOutput{}, err
 	}
 
 	// 1. Verify the captcha code.
@@ -236,23 +255,23 @@ func speechmaTTS(ctx context.Context, _ *mcp.CallToolRequest, input speechmaTTSI
 		"token": token,
 	})
 	if err != nil {
-		return nil, nil, err
+		return nil, speechmaTTSOutput{}, err
 	}
 	verifyResp, err := client.Do(verifyReq)
 	if err != nil {
-		return nil, nil, fmt.Errorf("captcha verify request failed: %w", err)
+		return nil, speechmaTTSOutput{}, fmt.Errorf("captcha verify request failed: %w", err)
 	}
 	verifyRaw, _, err := readSpeechmaBody(verifyResp, 1<<20)
 	verifyResp.Body.Close()
 	if err != nil {
-		return nil, nil, err
+		return nil, speechmaTTSOutput{}, err
 	}
 	var verify speechmaVerifyResponse
 	if err := json.Unmarshal(verifyRaw, &verify); err != nil {
-		return nil, nil, fmt.Errorf("parse captcha verify response (status %d): %w", verifyResp.StatusCode, err)
+		return nil, speechmaTTSOutput{}, fmt.Errorf("parse captcha verify response (status %d): %w", verifyResp.StatusCode, err)
 	}
 	if !verify.Success || verify.Pass == "" {
-		return nil, nil, fmt.Errorf("captcha verify failed: %s %s", verify.Reason, verify.Message)
+		return nil, speechmaTTSOutput{}, fmt.Errorf("captcha verify failed: %s %s", verify.Reason, verify.Message)
 	}
 
 	// 2. Warm the voice cache. Best effort only: in the capture the TTS call
@@ -274,46 +293,46 @@ func speechmaTTS(ctx context.Context, _ *mcp.CallToolRequest, input speechmaTTSI
 		"captcha_pass": verify.Pass,
 	})
 	if err != nil {
-		return nil, nil, err
+		return nil, speechmaTTSOutput{}, err
 	}
 	ttsReq.Header.Set("Accept", "audio/mpeg")
 	resp, err := client.Do(ttsReq)
 	if err != nil {
-		return nil, nil, fmt.Errorf("tts request failed: %w", err)
+		return nil, speechmaTTSOutput{}, fmt.Errorf("tts request failed: %w", err)
 	}
 	defer resp.Body.Close()
 
 	const maxAudioBytes = 10 << 20 // 10 MiB
 	audio, truncated, err := readSpeechmaBody(resp, maxAudioBytes)
 	if err != nil {
-		return nil, nil, err
+		return nil, speechmaTTSOutput{}, err
 	}
 	mimeType := strings.TrimSpace(strings.SplitN(resp.Header.Get("Content-Type"), ";", 2)[0])
 	isAudio := strings.HasPrefix(mimeType, "audio/") || mimeType == "application/octet-stream"
 	if truncated {
-		return nil, nil, fmt.Errorf("generated audio exceeds 10 MiB limit")
+		return nil, speechmaTTSOutput{}, fmt.Errorf("generated audio exceeds 10 MiB limit")
 	}
 	if !isAudio || resp.StatusCode != http.StatusOK {
-		return nil, nil, fmt.Errorf("tts failed (status %d, content-type %q): %s", resp.StatusCode, mimeType, snippet(audio))
+		return nil, speechmaTTSOutput{}, fmt.Errorf("tts failed (status %d, content-type %q): %s", resp.StatusCode, mimeType, snippet(audio))
 	}
 	if mimeType == "" {
 		mimeType = "audio/mpeg"
 	}
 
-	meta, _ := json.Marshal(map[string]any{
-		"voice":      voice,
-		"mime_type":  mimeType,
-		"size_bytes": len(audio),
-		"status":     resp.StatusCode,
-		"cookie":     speechmaCookieHeader(client),
-		"text_runes": len([]rune(text)),
-	})
-	return &mcp.CallToolResult{
-		Content: []mcp.Content{
-			&mcp.TextContent{Text: string(meta)},
-			&mcp.AudioContent{Data: audio, MIMEType: mimeType},
-		},
-	}, nil, nil
+	downloadURL, err := uploadToTmpfiles(ctx, "speechma-tts.mp3", audio)
+	if err != nil {
+		return nil, speechmaTTSOutput{}, fmt.Errorf("upload generated audio: %w", err)
+	}
+
+	return nil, speechmaTTSOutput{
+		DownloadURL: downloadURL,
+		Voice:       voice,
+		MimeType:    mimeType,
+		SizeBytes:   len(audio),
+		Status:      resp.StatusCode,
+		Cookie:      speechmaCookieHeader(client),
+		TextRunes:   len([]rune(text)),
+	}, nil
 }
 
 func snippet(body []byte) string {

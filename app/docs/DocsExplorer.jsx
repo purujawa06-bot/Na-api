@@ -15,12 +15,12 @@ const genres = [
         name: 'Web',
         icon: 'globe',
         endpoint: '/mcp/web',
-        description: 'Fetch and read content from the public web, send custom HTTP requests, and embed files.',
+        description: 'Fetch and read content from the public web and send custom HTTP requests.',
         tools: [
             {
                 name: 'web_fetch',
                 icon: 'download',
-                description: 'Fetch content from a URL. Returns paged content as text or raw HTML. Use get_file to embed files.',
+                description: 'Fetch content from a URL. Returns paged content as text or raw HTML. Use http_request for custom methods, headers, and body.',
                 parameters: [
                     { name: 'url', type: 'string', required: true, description: 'The HTTP or HTTPS URL to fetch.' },
                     { name: 'start_line', type: 'integer', required: false, description: '1-based line number to start reading from. Default: 1.' },
@@ -44,26 +44,6 @@ const genres = [
                         { name: 'total_lines', type: 'integer', description: 'Total lines available before paging.' },
                         { name: 'truncated', type: 'boolean', description: 'True if more lines or bytes remain beyond this page.' },
                         { name: 'content', type: 'string', description: 'The paged content in the requested format.' },
-                    ],
-                },
-            },
-            {
-                name: 'get_file',
-                icon: 'fileDown',
-                description: 'Download a file from a URL and embed it in the result (image, audio, or generic file resource). Use web_fetch for text/HTML pages.',
-                parameters: [
-                    { name: 'url', type: 'string', required: true, description: 'The HTTP or HTTPS URL of the file to embed.' },
-                ],
-                example: {
-                    url: 'https://example.com/file.pdf',
-                },
-                response: {
-                    kind: 'Content blocks (no structured output)',
-                    fields: [
-                        { name: '[1] TextContent', type: 'metadata JSON', description: 'File metadata as JSON text: url, name, mime_type, size_bytes.' },
-                        { name: '[2] ImageContent', type: 'image/*', description: 'Embedded image data when the file is an image.' },
-                        { name: '[2] AudioContent', type: 'audio/*', description: 'Embedded audio data when the file is audio.' },
-                        { name: '[2] EmbeddedResource', type: 'other files', description: 'Generic embedded file blob (URI, mimeType, blob). Max 5 MiB.' },
                     ],
                 },
             },
@@ -111,7 +91,7 @@ const genres = [
             {
                 name: 'speechma_captcha',
                 icon: 'image',
-                description: 'Get a SpeechMa captcha challenge: an image plus token, expiry, and session cookie as metadata text. Show the image, then pass the entered code with the token and cookie to speechma_tts.',
+                description: 'Get a SpeechMa captcha challenge, upload its image to tmpfiles.org, and return the direct download URL plus token, expiry, and cookie. Show the image at download_url to the user, then pass the entered code with the token and cookie to speechma_tts.',
                 parameters: [
                     { name: 'cookie', type: 'string', required: false, description: 'Optional Cookie header to send, for example the cookie from a previous speechma_captcha call. Default: none.' },
                 ],
@@ -119,17 +99,19 @@ const genres = [
                     cookie: 'smgeo=...',
                 },
                 response: {
-                    kind: 'Content blocks (no structured output)',
+                    kind: 'Structured output (JSON)',
                     fields: [
-                        { name: '[1] TextContent', type: 'metadata JSON', description: 'Challenge metadata as JSON text: token, expires (unix seconds), cookie.' },
-                        { name: '[2] ImageContent', type: 'image/png', description: 'The captcha challenge image to solve. Tokens expire after about 10 minutes.' },
+                        { name: 'download_url', type: 'string', description: 'Direct download URL of the captcha image hosted on tmpfiles.org. Tokens expire after about 10 minutes.' },
+                        { name: 'token', type: 'string', description: 'Captcha token to pass to speechma_tts.' },
+                        { name: 'expires', type: 'integer', description: 'Token expiry as unix seconds.' },
+                        { name: 'cookie', type: 'string', description: 'Session cookie to pass back to speechma_tts (may be empty).' },
                     ],
                 },
             },
             {
                 name: 'speechma_tts',
                 icon: 'audio',
-                description: 'Verify a SpeechMa captcha code and generate speech audio (MP3) for text in a chosen voice. Use speechma_captcha first to get the token and cookie.',
+                description: 'Verify a SpeechMa captcha code and generate speech audio (MP3) for text in a chosen voice, uploaded to tmpfiles.org. Returns the direct download URL. Use speechma_captcha first to get the token and cookie.',
                 parameters: [
                     { name: 'text', type: 'string', required: true, description: 'The text to read aloud.' },
                     { name: 'voice', type: 'string', required: false, description: 'SpeechMa voice id. Default: ai-id-id-documentary-m.' },
@@ -145,10 +127,13 @@ const genres = [
                     cookie: 'smgeo=...',
                 },
                 response: {
-                    kind: 'Content blocks (no structured output)',
+                    kind: 'Structured output (JSON)',
                     fields: [
-                        { name: '[1] TextContent', type: 'metadata JSON', description: 'Generation metadata as JSON text: voice, mime_type, size_bytes, status.' },
-                        { name: '[2] AudioContent', type: 'audio/mpeg', description: 'Generated speech audio (MP3). Max 10 MiB.' },
+                        { name: 'download_url', type: 'string', description: 'Direct download URL of the generated MP3 hosted on tmpfiles.org.' },
+                        { name: 'voice', type: 'string', description: 'The voice id that was used.' },
+                        { name: 'mime_type', type: 'string', description: 'Audio content type, for example audio/mpeg.' },
+                        { name: 'size_bytes', type: 'integer', description: 'Generated audio size in bytes. Max 10 MiB.' },
+                        { name: 'status', type: 'integer', description: 'HTTP status of the TTS request.' },
                     ],
                 },
             },
