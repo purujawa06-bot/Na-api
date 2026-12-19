@@ -116,6 +116,10 @@ body {
 }
 .docs-panel { animation: docsPanelIn 0.16s ease-out; }
 .docs-search::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; }
+/* Keep the last docs card clear of the fixed mobile bottom nav */
+@media (max-width: 767px) {
+    .docs-page { padding-bottom: 6rem; padding-bottom: calc(6rem + env(safe-area-inset-bottom, 0px)); }
+}
 @media (prefers-reduced-motion: reduce) {
     .docs-panel { animation: none; }
 }
