@@ -4,4 +4,5 @@ backend/internal/mcpapi/get_file.go - Handler get_file: download file -> ImageCo
 backend/internal/mcpapi/http_request.go - Handler http_request: custom HTTP method + caller headers/body -> status/headers/body (cap 1 MiB).
 backend/internal/mcpapi/genre_speechma.go - Genre "speechma" (init self-register): tools speechma_captcha + speechma_tts (reverse-engineered dari HAR speechma.com).
 backend/internal/mcpapi/speechma.go - Handler SpeechMa: captcha GET -> verify -> warm -> studio-tts audio (AudioContent, cap 10 MiB).
+backend/internal/mcpapi/speechma_voices.go - Handler speechma_voices: gabung katalog studio+hd+api (dub terpisah) -> filter language/gender/query + paging.
 app/docs/page.jsx - UI docs MCP (genre Web -> /mcp/web).

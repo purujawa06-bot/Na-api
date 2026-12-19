@@ -16,4 +16,9 @@ func addSpeechmaTools(server *mcp.Server) {
 		Name:        "speechma_tts",
 		Description: "Verify a SpeechMa captcha code and generate speech audio (MP3) for text in a chosen voice. Returns the audio as an embedded audio content block. Use speechma_captcha first to get the token and cookie.",
 	}, speechmaTTS)
+
+	mcp.AddTool(server, &mcp.Tool{
+		Name:        "speechma_voices",
+		Description: "List voices from the SpeechMa catalogs (studio, hd, api, or all merged: 2,300+ voices), with optional language, gender, and search filters plus limit/offset paging. Use a returned id such as ai-id-id-documentary-m as the voice parameter of speechma_tts; dub voices are for dubbing only.",
+	}, speechmaVoices)
 }

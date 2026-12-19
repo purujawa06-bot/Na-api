@@ -152,6 +152,34 @@ const genres = [
                     ],
                 },
             },
+            {
+                name: 'speechma_voices',
+                icon: 'list',
+                description: 'List voices from the SpeechMa catalogs (studio, hd, api, or all merged: 2,300+ voices), with optional language, gender, and search filters plus paging. Dub voices are for dubbing only.',
+                parameters: [
+                    { name: 'source', type: 'string', required: false, description: 'Catalog to list: all (default), studio, hd, api, or dub.' },
+                    { name: 'language', type: 'string', required: false, description: 'Only voices whose language contains this text, case-insensitive. Default: all languages.' },
+                    { name: 'gender', type: 'string', required: false, description: 'Only voices with this gender (Male or Female), case-insensitive. Default: all.' },
+                    { name: 'query', type: 'string', required: false, description: 'Search text matched against voice id, name, alias, language, country, and style. Default: none.' },
+                    { name: 'limit', type: 'integer', required: false, description: 'Maximum number of voices to return; 0 returns all matches. Default: 0.' },
+                    { name: 'offset', type: 'integer', required: false, description: 'Number of matching voices to skip before returning. Default: 0.' },
+                ],
+                example: {
+                    source: 'all',
+                    language: 'Indonesian',
+                },
+                response: {
+                    kind: 'Structured output (JSON)',
+                    fields: [
+                        { name: 'total', type: 'integer', description: 'Total voices matching the filters, before paging.' },
+                        { name: 'count', type: 'integer', description: 'Number of voices returned in this page.' },
+                        { name: 'offset', type: 'integer', description: 'Offset that was applied.' },
+                        { name: 'limit', type: 'integer', description: 'Limit that was applied (0 = all matches).' },
+                        { name: 'counts', type: 'object', description: 'Catalog sizes found: studio, hd, api (and dub when requested).' },
+                        { name: 'voices', type: 'object[]', description: 'Voice objects: id, name, source, gender, language, country, alias, plus preview_url / styles / tier when available.' },
+                    ],
+                },
+            },
         ],
     },
 ];
@@ -265,6 +293,11 @@ const ICONS = {
             <rect x="3" y="3" width="18" height="18" rx="2" />
             <circle cx="9" cy="9" r="2" />
             <path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21" />
+        </>
+    ),
+    list: (
+        <>
+            <path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01" />
         </>
     ),
 };
