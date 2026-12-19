@@ -476,7 +476,7 @@ function ToolRow({ tool, open, onToggle, tab, onTab }) {
 
 export default function DocsExplorer() {
     const [query, setQuery] = useState('');
-    const [activeGenre, setActiveGenre] = useState(genres[0] ? genres[0].id : 'all');
+    const [activeGenre, setActiveGenre] = useState(genres[0] ? genres[0].id : null);
     const [openGenre, setOpenGenre] = useState(genres[0] ? genres[0].id : null);
     const [openTool, setOpenTool] = useState(null);
     const [tab, setTab] = useState('params');
@@ -518,16 +518,29 @@ export default function DocsExplorer() {
         setOpenTool(null);
     };
 
+    // Tapping the active tab again clears the selection: no genre renders below.
+    // Returns true when a genre was shown so the caller can scroll to its section.
+    const toggleGenreTab = (id) => {
+        if (activeGenre === id) {
+            setActiveGenre(null);
+            setOpenGenre(null);
+            setOpenTool(null);
+            return false;
+        }
+        selectGenre(id);
+        return true;
+    };
+
     const toggleTool = (id) => {
         setOpenTool((prev) => (prev === id ? null : id));
         setTab('params');
     };
 
     const resetFilters = () => {
-        const firstGenre = genres[0] ? genres[0].id : 'all';
+        const firstGenre = genres[0] ? genres[0].id : null;
         setQuery('');
         setActiveGenre(firstGenre);
-        setOpenGenre(firstGenre === 'all' ? null : firstGenre);
+        setOpenGenre(firstGenre);
         setOpenTool(null);
     };
 
@@ -569,7 +582,7 @@ export default function DocsExplorer() {
             </header>
 
             <p className="docs-muted mb-4 text-[13px] leading-relaxed">
-                Swipe the genre tabs sideways, then tap a tool to expand its parameters, examples, and responses.
+                Swipe the genre tabs sideways. Tap a genre to show its tools, tap the same tab again to hide it.
             </p>
 
             {/* Search */}
@@ -605,7 +618,7 @@ export default function DocsExplorer() {
             </div>
 
             {/* Genre tabs: one tab per genre, swipe sideways when there are many */}
-            <div className="docs-tabs -mx-4 mb-4 snap-x snap-mandatory overflow-x-auto px-4">
+            <div className="docs-tabs -mx-4 mb-4 snap-x overflow-x-auto px-4 [overscroll-behavior-x:contain]">
                 <div role="tablist" aria-label="Pilih genre" className="flex w-max min-w-full gap-2">
                     {genres.map((genre) => {
                         const active = activeGenre === genre.id;
@@ -618,19 +631,20 @@ export default function DocsExplorer() {
                                 aria-selected={active}
                                 aria-controls={'genre-panel-' + genre.id}
                                 onClick={(event) => {
-                                    selectGenre(genre.id);
+                                    const shown = toggleGenreTab(genre.id);
                                     event.currentTarget.scrollIntoView({
                                         behavior: 'smooth',
                                         inline: 'center',
                                         block: 'nearest',
                                     });
+                                    if (!shown) return;
                                     setTimeout(() => {
                                         const section = document.getElementById('genre-section-' + genre.id);
                                         if (section) section.scrollIntoView({ behavior: 'smooth', block: 'start' });
                                     }, 80);
                                 }}
                                 className={
-                                    'inline-flex min-h-[44px] shrink-0 snap-start items-center gap-2 rounded-full px-4 text-[13px] font-semibold transition-all active:scale-[0.97] ' +
+                                    'inline-flex min-h-[44px] shrink-0 snap-start items-center gap-2 whitespace-nowrap rounded-full px-4 text-[13px] font-semibold transition-all active:scale-[0.97] ' +
                                     (active
                                         ? 'bg-[#db2777] text-white shadow-[0_8px_20px_rgba(219,39,119,0.35)]'
                                         : 'docs-chip-idle')
@@ -671,17 +685,23 @@ export default function DocsExplorer() {
             {visibleGenres.length === 0 ? (
                 <section className={CARD_CLASS + ' p-6 text-center'}>
                     <div className="docs-inner docs-muted mx-auto mb-3 grid h-12 w-12 place-items-center rounded-2xl">
-                        <Icon name="search" className="h-5 w-5" />
+                        <Icon name={normalizedQuery ? 'search' : 'globe'} className="h-5 w-5" />
                     </div>
-                    <h2 className="docs-display docs-ink text-lg font-semibold">No tools found</h2>
-                    <p className="docs-muted mt-1 text-[12px]">Try another keyword or genre.</p>
+                    <h2 className="docs-display docs-ink text-lg font-semibold">
+                        {normalizedQuery ? 'No tools found' : 'Tidak ada genre dipilih'}
+                    </h2>
+                    <p className="docs-muted mt-1 text-[12px]">
+                        {normalizedQuery
+                            ? 'Try another keyword or genre.'
+                            : 'Geser tab genre ke samping, lalu tap satu genre untuk menampilkannya. Tap tab yang aktif untuk menyembunyikannya lagi.'}
+                    </p>
                     <button
                         type="button"
                         onClick={resetFilters}
                         className="docs-chip docs-chip-button mt-4 inline-flex min-h-[42px] items-center gap-2 rounded-xl px-4 text-[12px] font-semibold active:scale-[0.98]"
                     >
                         <Icon name="rotate" className="h-3.5 w-3.5" />
-                        Reset filter
+                        {normalizedQuery ? 'Reset filter' : genres[0] ? 'Tampilkan ' + genres[0].name : 'Reset filter'}
                     </button>
                 </section>
             ) : (
