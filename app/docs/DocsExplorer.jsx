@@ -476,7 +476,7 @@ function ToolRow({ tool, open, onToggle, tab, onTab }) {
 
 export default function DocsExplorer() {
     const [query, setQuery] = useState('');
-    const [activeGenre, setActiveGenre] = useState('all');
+    const [activeGenre, setActiveGenre] = useState(genres[0] ? genres[0].id : 'all');
     const [openGenre, setOpenGenre] = useState(genres[0] ? genres[0].id : null);
     const [openTool, setOpenTool] = useState(null);
     const [tab, setTab] = useState('params');
@@ -484,9 +484,10 @@ export default function DocsExplorer() {
 
     const normalizedQuery = query.trim().toLowerCase();
 
+    // Browsing shows the single genre picked in the tab bar; searching spans every genre.
     const visibleGenres = useMemo(() => {
         return genres
-            .filter((genre) => activeGenre === 'all' || genre.id === activeGenre)
+            .filter((genre) => normalizedQuery !== '' || genre.id === activeGenre)
             .map((genre) => ({
                 ...genre,
                 tools: genre.tools.filter((tool) => matches(tool, genre, normalizedQuery)),
@@ -495,7 +496,7 @@ export default function DocsExplorer() {
     }, [activeGenre, normalizedQuery]);
 
     const visibleCount = visibleGenres.reduce((sum, genre) => sum + genre.tools.length, 0);
-    const isFiltering = normalizedQuery !== '' || activeGenre !== 'all';
+    const isFiltering = normalizedQuery !== '';
 
     // When a search starts, make sure the matching genre is expanded so
     // results are visible even if the user had collapsed it earlier.
@@ -513,7 +514,7 @@ export default function DocsExplorer() {
 
     const selectGenre = (id) => {
         setActiveGenre(id);
-        setOpenGenre(id === 'all' ? (genres[0] ? genres[0].id : null) : id);
+        setOpenGenre(id);
         setOpenTool(null);
     };
 
@@ -523,8 +524,10 @@ export default function DocsExplorer() {
     };
 
     const resetFilters = () => {
+        const firstGenre = genres[0] ? genres[0].id : 'all';
         setQuery('');
-        setActiveGenre('all');
+        setActiveGenre(firstGenre);
+        setOpenGenre(firstGenre === 'all' ? null : firstGenre);
         setOpenTool(null);
     };
 
@@ -566,7 +569,7 @@ export default function DocsExplorer() {
             </header>
 
             <p className="docs-muted mb-4 text-[13px] leading-relaxed">
-                Tap a section to expand. Parameters, examples, and responses are grouped inside each tool.
+                Swipe the genre tabs sideways, then tap a tool to expand its parameters, examples, and responses.
             </p>
 
             {/* Search */}
@@ -601,67 +604,55 @@ export default function DocsExplorer() {
                 ) : null}
             </div>
 
-            {/* Genre filter: only useful when more than one genre exists */}
-            {genres.length > 1 ? (
-                <div className="-mx-1 mb-4 flex gap-2 overflow-x-auto px-1 pb-1" role="group" aria-label="Filter by genre">
-                    <button
-                        type="button"
-                        onClick={() => selectGenre('all')}
-                        aria-pressed={activeGenre === 'all'}
-                        className={
-                            'shrink-0 rounded-full px-3 py-1.5 text-[11.5px] font-semibold transition-colors ' +
-                            (activeGenre === 'all' ? 'docs-chip' : 'docs-chip-idle')
-                        }
-                    >
-                        All ({totalTools})
-                    </button>
-                    {genres.map((genre) => (
-                        <button
-                            key={genre.id}
-                            type="button"
-                            onClick={() => selectGenre(genre.id)}
-                            aria-pressed={activeGenre === genre.id}
-                            className={
-                                'inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-[11.5px] font-semibold transition-colors ' +
-                                (activeGenre === genre.id ? 'docs-chip' : 'docs-chip-idle')
-                            }
-                        >
-                            <Icon name={genre.icon} className="h-3.5 w-3.5" />
-                            {genre.name} ({genre.tools.length})
-                        </button>
-                    ))}
+            {/* Genre tabs: one tab per genre, swipe sideways when there are many */}
+            <div className="docs-tabs -mx-4 mb-4 snap-x snap-mandatory overflow-x-auto px-4">
+                <div role="tablist" aria-label="Pilih genre" className="flex w-max min-w-full gap-2">
+                    {genres.map((genre) => {
+                        const active = activeGenre === genre.id;
+                        return (
+                            <button
+                                key={genre.id}
+                                type="button"
+                                role="tab"
+                                id={'genre-tab-' + genre.id}
+                                aria-selected={active}
+                                aria-controls={'genre-panel-' + genre.id}
+                                onClick={(event) => {
+                                    selectGenre(genre.id);
+                                    event.currentTarget.scrollIntoView({
+                                        behavior: 'smooth',
+                                        inline: 'center',
+                                        block: 'nearest',
+                                    });
+                                    setTimeout(() => {
+                                        const section = document.getElementById('genre-section-' + genre.id);
+                                        if (section) section.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                                    }, 80);
+                                }}
+                                className={
+                                    'inline-flex min-h-[44px] shrink-0 snap-start items-center gap-2 rounded-full px-4 text-[13px] font-semibold transition-all active:scale-[0.97] ' +
+                                    (active
+                                        ? 'bg-[#db2777] text-white shadow-[0_8px_20px_rgba(219,39,119,0.35)]'
+                                        : 'docs-chip-idle')
+                                }
+                            >
+                                <Icon name={genre.icon} className="h-4 w-4" />
+                                {genre.name}
+                                <span
+                                    className={
+                                        'rounded-full px-1.5 py-0.5 text-[10px] font-bold ' +
+                                        (active ? 'bg-white/20 text-white' : 'docs-inner docs-muted')
+                                    }
+                                >
+                                    {genre.tools.length}
+                                </span>
+                            </button>
+                        );
+                    })}
                 </div>
-            ) : null}
+            </div>
 
-            {/* Connection: both rows collapsed by default to keep the first screen short */}
-            {!isFiltering ? (
-                <section className={CARD_CLASS + ' docs-stack mb-5'}>
-                    <Disclosure
-                        id="connect-endpoints"
-                        icon="link"
-                        title="Endpoints"
-                        meta={countLabel(endpointLinks.length, 'route') + ', full URLs'}
-                        open={openConnect === 'endpoints'}
-                        onToggle={() => toggleConnect('endpoints')}
-                    >
-                        <div className="space-y-2.5">
-                            {endpointLinks.map((row) => (
-                                <UrlBlock key={row.label} label={row.label} value={row.value} />
-                            ))}
-                        </div>
-                    </Disclosure>
-                    <Disclosure
-                        id="connect-config"
-                        icon="code"
-                        title="Client config"
-                        meta="Copy-paste JSON"
-                        open={openConnect === 'config'}
-                        onToggle={() => toggleConnect('config')}
-                    >
-                        <CodeBlock code={quickConnect} label="mcp.json" />
-                    </Disclosure>
-                </section>
-            ) : null}
+            {/* Connection card lives below the genre sections so tab switches stay in view */}
 
             {isFiltering ? (
                 <div className="mb-2.5 flex items-center justify-between gap-2 px-1">
@@ -700,7 +691,12 @@ export default function DocsExplorer() {
                         const genreOpen = openGenre === genre.id;
                         const panelId = 'genre-panel-' + genre.id;
                         return (
-                            <section key={genre.id} aria-label={genre.name + ' tools'} className={CARD_CLASS}>
+                            <section
+                                key={genre.id}
+                                id={'genre-section-' + genre.id}
+                                aria-label={genre.name + ' tools'}
+                                className={CARD_CLASS + ' scroll-mt-16 md:scroll-mt-24'}
+                            >
                                 <button
                                     type="button"
                                     onClick={() => setOpenGenre((prev) => (prev === genre.id ? null : genre.id))}
@@ -750,6 +746,36 @@ export default function DocsExplorer() {
                     })}
                 </div>
             )}
+
+            {/* Connection: both rows collapsed by default, placed below the tools */}
+            {!isFiltering ? (
+                <section className={CARD_CLASS + ' docs-stack mt-5'}>
+                    <Disclosure
+                        id="connect-endpoints"
+                        icon="link"
+                        title="Endpoints"
+                        meta={countLabel(endpointLinks.length, 'route') + ', full URLs'}
+                        open={openConnect === 'endpoints'}
+                        onToggle={() => toggleConnect('endpoints')}
+                    >
+                        <div className="space-y-2.5">
+                            {endpointLinks.map((row) => (
+                                <UrlBlock key={row.label} label={row.label} value={row.value} />
+                            ))}
+                        </div>
+                    </Disclosure>
+                    <Disclosure
+                        id="connect-config"
+                        icon="code"
+                        title="Client config"
+                        meta="Copy-paste JSON"
+                        open={openConnect === 'config'}
+                        onToggle={() => toggleConnect('config')}
+                    >
+                        <CodeBlock code={quickConnect} label="mcp.json" />
+                    </Disclosure>
+                </section>
+            ) : null}
 
             {/* About, also collapsed to avoid a wall of notes */}
             {!isFiltering ? (
