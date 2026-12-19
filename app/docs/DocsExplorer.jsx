@@ -274,11 +274,11 @@ function Disclosure({ id, icon, title, meta, open, onToggle, children }) {
                 </span>
                 <Chevron open={open} />
             </button>
-            {open ? (
-                <div id={id} className="docs-panel px-4 pb-4">
-                    {children}
+            <div id={id} aria-hidden={!open} className={'docs-collapse' + (open ? ' docs-collapse-open' : '')}>
+                <div className="docs-collapse-inner">
+                    <div className="px-4 pb-4">{children}</div>
                 </div>
-            ) : null}
+            </div>
         </div>
     );
 }
@@ -465,11 +465,11 @@ function ToolRow({ tool, open, onToggle, tab, onTab }) {
                 </button>
             </div>
 
-            {open ? (
-                <div id={panelId}>
+            <div id={panelId} aria-hidden={!open} className={'docs-collapse' + (open ? ' docs-collapse-open' : '')}>
+                <div className="docs-collapse-inner">
                     <ToolPanel tool={tool} tab={tab} onTab={onTab} />
                 </div>
-            ) : null}
+            </div>
         </li>
     );
 }
@@ -477,6 +477,7 @@ function ToolRow({ tool, open, onToggle, tab, onTab }) {
 export default function DocsExplorer() {
     const [query, setQuery] = useState('');
     const [activeGenre, setActiveGenre] = useState(genres[0] ? genres[0].id : null);
+    const [renderedGenre, setRenderedGenre] = useState(genres[0] ? genres[0].id : null);
     const [openGenre, setOpenGenre] = useState(null);
     const [openTool, setOpenTool] = useState(null);
     const [tab, setTab] = useState('params');
@@ -487,13 +488,13 @@ export default function DocsExplorer() {
     // Browsing shows the single genre picked in the tab bar; searching spans every genre.
     const visibleGenres = useMemo(() => {
         return genres
-            .filter((genre) => normalizedQuery !== '' || genre.id === activeGenre)
+            .filter((genre) => normalizedQuery !== '' || genre.id === renderedGenre)
             .map((genre) => ({
                 ...genre,
                 tools: genre.tools.filter((tool) => matches(tool, genre, normalizedQuery)),
             }))
             .filter((genre) => genre.tools.length > 0);
-    }, [activeGenre, normalizedQuery]);
+    }, [renderedGenre, normalizedQuery]);
 
     const visibleCount = visibleGenres.reduce((sum, genre) => sum + genre.tools.length, 0);
     const isFiltering = normalizedQuery !== '';
@@ -512,24 +513,52 @@ export default function DocsExplorer() {
         setOpenConnect((prev) => (prev === id ? null : id));
     };
 
-    // Selecting a tab only picks the genre; its card opens from its own header tap.
-    const selectGenre = (id) => {
-        setActiveGenre(id);
-        setOpenGenre(null);
-        setOpenTool(null);
+    const switchTimerRef = useRef(null);
+
+    const clearSwitchTimer = () => {
+        if (switchTimerRef.current) {
+            clearTimeout(switchTimerRef.current);
+            switchTimerRef.current = null;
+        }
     };
 
-    // Tapping the active tab again clears the selection: no genre renders below.
-    // Returns true when a genre was shown so the caller can scroll to its section.
+    useEffect(
+        () => () => {
+            if (switchTimerRef.current) clearTimeout(switchTimerRef.current);
+        },
+        []
+    );
+
+    // Tabs settle slowly: hiding or switching first collapses the open card
+    // (0.55s CSS transition), and only then swaps what is rendered, so the
+    // items below glide into the freed space instead of jumping.
+    // Returns ms to wait before scrolling to the section, or -1 when hidden.
     const toggleGenreTab = (id) => {
+        clearSwitchTimer();
         if (activeGenre === id) {
             setActiveGenre(null);
             setOpenGenre(null);
             setOpenTool(null);
-            return false;
+            switchTimerRef.current = setTimeout(() => {
+                setRenderedGenre(null);
+                switchTimerRef.current = null;
+            }, 600);
+            return -1;
         }
-        selectGenre(id);
-        return true;
+        const wasOpen = openGenre !== null;
+        setActiveGenre(id);
+        setOpenGenre(null);
+        setOpenTool(null);
+        if (renderedGenre === id) return 0;
+        if (renderedGenre && wasOpen) {
+            switchTimerRef.current = setTimeout(() => {
+                setRenderedGenre(id);
+                switchTimerRef.current = null;
+            }, 600);
+            return 600;
+        }
+        setRenderedGenre(id);
+        return 0;
     };
 
     const toggleTool = (id) => {
@@ -539,8 +568,10 @@ export default function DocsExplorer() {
 
     const resetFilters = () => {
         const firstGenre = genres[0] ? genres[0].id : null;
+        clearSwitchTimer();
         setQuery('');
         setActiveGenre(firstGenre);
+        setRenderedGenre(firstGenre);
         setOpenGenre(null);
         setOpenTool(null);
     };
@@ -632,17 +663,17 @@ export default function DocsExplorer() {
                                 aria-selected={active}
                                 aria-controls={'genre-panel-' + genre.id}
                                 onClick={(event) => {
-                                    const shown = toggleGenreTab(genre.id);
+                                    const settleMs = toggleGenreTab(genre.id);
                                     event.currentTarget.scrollIntoView({
                                         behavior: 'smooth',
                                         inline: 'center',
                                         block: 'nearest',
                                     });
-                                    if (!shown) return;
+                                    if (settleMs < 0) return;
                                     setTimeout(() => {
                                         const section = document.getElementById('genre-section-' + genre.id);
                                         if (section) section.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                                    }, 80);
+                                    }, settleMs + 80);
                                 }}
                                 className={
                                     'inline-flex min-h-[44px] shrink-0 snap-start items-center gap-2 whitespace-nowrap rounded-full px-4 text-[13px] font-semibold transition-all active:scale-[0.97] ' +
@@ -684,27 +715,23 @@ export default function DocsExplorer() {
 
             {/* Genre sections */}
             {visibleGenres.length === 0 ? (
-                <section className={CARD_CLASS + ' p-6 text-center'}>
-                    <div className="docs-inner docs-muted mx-auto mb-3 grid h-12 w-12 place-items-center rounded-2xl">
-                        <Icon name={normalizedQuery ? 'search' : 'globe'} className="h-5 w-5" />
-                    </div>
-                    <h2 className="docs-display docs-ink text-lg font-semibold">
-                        {normalizedQuery ? 'No tools found' : 'Tidak ada genre dipilih'}
-                    </h2>
-                    <p className="docs-muted mt-1 text-[12px]">
-                        {normalizedQuery
-                            ? 'Try another keyword or genre.'
-                            : 'Geser tab genre ke samping, lalu tap satu genre untuk menampilkannya. Tap tab yang aktif untuk menyembunyikannya lagi.'}
-                    </p>
-                    <button
-                        type="button"
-                        onClick={resetFilters}
-                        className="docs-chip docs-chip-button mt-4 inline-flex min-h-[42px] items-center gap-2 rounded-xl px-4 text-[12px] font-semibold active:scale-[0.98]"
-                    >
-                        <Icon name="rotate" className="h-3.5 w-3.5" />
-                        {normalizedQuery ? 'Reset filter' : genres[0] ? 'Pilih ' + genres[0].name : 'Reset filter'}
-                    </button>
-                </section>
+                normalizedQuery ? (
+                    <section className={CARD_CLASS + ' p-6 text-center'}>
+                        <div className="docs-inner docs-muted mx-auto mb-3 grid h-12 w-12 place-items-center rounded-2xl">
+                            <Icon name="search" className="h-5 w-5" />
+                        </div>
+                        <h2 className="docs-display docs-ink text-lg font-semibold">No tools found</h2>
+                        <p className="docs-muted mt-1 text-[12px]">Try another keyword or genre.</p>
+                        <button
+                            type="button"
+                            onClick={resetFilters}
+                            className="docs-chip docs-chip-button mt-4 inline-flex min-h-[42px] items-center gap-2 rounded-xl px-4 text-[12px] font-semibold active:scale-[0.98]"
+                        >
+                            <Icon name="rotate" className="h-3.5 w-3.5" />
+                            Reset filter
+                        </button>
+                    </section>
+                ) : null
             ) : (
                 <div className="space-y-4">
                     {visibleGenres.map((genre) => {

@@ -164,8 +164,8 @@ body {
     from { opacity: 0; transform: translateY(-3px); }
     to { opacity: 1; transform: translateY(0); }
 }
-.docs-panel { animation: docsPanelIn 0.16s ease-out; }
-/* Genre card expand/collapse: 0fr -> 1fr grid rows animate height smoothly */
+.docs-panel { animation: docsPanelIn 0.28s ease-out; }
+/* Expand/collapse: 0fr -> 1fr grid rows animate height slowly (JS settle waits 600ms) */
 .docs-collapse {
     display: grid;
     grid-template-rows: 0fr;
@@ -173,10 +173,10 @@ body {
     opacity: 0;
     visibility: hidden;
     transition:
-        grid-template-rows 0.32s ease,
-        opacity 0.24s ease,
-        border-color 0.32s ease,
-        visibility 0.32s;
+        grid-template-rows 0.55s ease-in-out,
+        opacity 0.4s ease,
+        border-color 0.55s ease-in-out,
+        visibility 0.55s;
 }
 .docs-collapse-open {
     grid-template-rows: 1fr;
