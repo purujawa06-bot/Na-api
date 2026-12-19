@@ -101,6 +101,59 @@ const genres = [
             },
         ],
     },
+    {
+        id: 'speechma',
+        name: 'SpeechMa',
+        icon: 'audio',
+        endpoint: '/mcp/speechma',
+        description: 'Captcha-gated text-to-speech: solve a captcha, then generate speech audio.',
+        tools: [
+            {
+                name: 'speechma_captcha',
+                icon: 'image',
+                description: 'Get a SpeechMa captcha challenge: an image plus token, expiry, and session cookie as metadata text. Show the image, then pass the entered code with the token and cookie to speechma_tts.',
+                parameters: [
+                    { name: 'cookie', type: 'string', required: false, description: 'Optional Cookie header to send, for example the cookie from a previous speechma_captcha call. Default: none.' },
+                ],
+                example: {
+                    cookie: 'smgeo=...',
+                },
+                response: {
+                    kind: 'Content blocks (no structured output)',
+                    fields: [
+                        { name: '[1] TextContent', type: 'metadata JSON', description: 'Challenge metadata as JSON text: token, expires (unix seconds), cookie.' },
+                        { name: '[2] ImageContent', type: 'image/png', description: 'The captcha challenge image to solve. Tokens expire after about 10 minutes.' },
+                    ],
+                },
+            },
+            {
+                name: 'speechma_tts',
+                icon: 'audio',
+                description: 'Verify a SpeechMa captcha code and generate speech audio (MP3) for text in a chosen voice. Use speechma_captcha first to get the token and cookie.',
+                parameters: [
+                    { name: 'text', type: 'string', required: true, description: 'The text to read aloud.' },
+                    { name: 'voice', type: 'string', required: false, description: 'SpeechMa voice id. Default: ai-id-id-documentary-m.' },
+                    { name: 'captcha_code', type: 'string', required: true, description: 'The code shown in the speechma_captcha image.' },
+                    { name: 'captcha_token', type: 'string', required: true, description: 'The token returned by speechma_captcha.' },
+                    { name: 'cookie', type: 'string', required: false, description: 'Cookie header returned by speechma_captcha. Default: none.' },
+                ],
+                example: {
+                    text: 'Halo dunia',
+                    voice: 'ai-id-id-documentary-m',
+                    captcha_code: '12345',
+                    captcha_token: 'TOKEN_FROM_SPEECHMA_CAPTCHA',
+                    cookie: 'smgeo=...',
+                },
+                response: {
+                    kind: 'Content blocks (no structured output)',
+                    fields: [
+                        { name: '[1] TextContent', type: 'metadata JSON', description: 'Generation metadata as JSON text: voice, mime_type, size_bytes, status.' },
+                        { name: '[2] AudioContent', type: 'audio/mpeg', description: 'Generated speech audio (MP3). Max 10 MiB.' },
+                    ],
+                },
+            },
+        ],
+    },
 ];
 
 const totalTools = genres.reduce((sum, genre) => sum + genre.tools.length, 0);
@@ -198,6 +251,20 @@ const ICONS = {
         <>
             <path d="m22 2-7 20-4-9-9-13Z" />
             <path d="M22 2 11 13" />
+        </>
+    ),
+    audio: (
+        <>
+            <path d="M11 5 6 9H2v6h4l5 4V5Z" />
+            <path d="M15.5 8.5a5 5 0 0 1 0 7" />
+            <path d="M18.6 5.4a9 9 0 0 1 0 13.2" />
+        </>
+    ),
+    image: (
+        <>
+            <rect x="3" y="3" width="18" height="18" rx="2" />
+            <circle cx="9" cy="9" r="2" />
+            <path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21" />
         </>
     ),
 };
