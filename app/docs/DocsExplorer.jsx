@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 
 const BACKEND_URL = 'https://na-api-nue-api-e7bfd3f4.koyeb.app';
 const MCP_URL = BACKEND_URL + '/mcp';
@@ -477,7 +477,7 @@ function ToolRow({ tool, open, onToggle, tab, onTab }) {
 export default function DocsExplorer() {
     const [query, setQuery] = useState('');
     const [activeGenre, setActiveGenre] = useState(genres[0] ? genres[0].id : null);
-    const [openGenre, setOpenGenre] = useState(genres[0] ? genres[0].id : null);
+    const [openGenre, setOpenGenre] = useState(null);
     const [openTool, setOpenTool] = useState(null);
     const [tab, setTab] = useState('params');
     const [openConnect, setOpenConnect] = useState(null);
@@ -498,23 +498,24 @@ export default function DocsExplorer() {
     const visibleCount = visibleGenres.reduce((sum, genre) => sum + genre.tools.length, 0);
     const isFiltering = normalizedQuery !== '';
 
-    // When a search starts, make sure the matching genre is expanded so
-    // results are visible even if the user had collapsed it earlier.
+    // Genre cards stay closed by default; only entering a search auto-opens the
+    // first matching genre once, so closing it manually mid-search sticks.
+    const wasSearchingRef = useRef(false);
     useEffect(() => {
-        if (!normalizedQuery) return;
-        setOpenGenre((prev) => {
-            if (visibleGenres.some((genre) => genre.id === prev)) return prev;
-            return visibleGenres[0] ? visibleGenres[0].id : null;
-        });
+        if (normalizedQuery && !wasSearchingRef.current) {
+            setOpenGenre(visibleGenres[0] ? visibleGenres[0].id : null);
+        }
+        wasSearchingRef.current = normalizedQuery !== '';
     }, [normalizedQuery, visibleGenres]);
 
     const toggleConnect = (id) => {
         setOpenConnect((prev) => (prev === id ? null : id));
     };
 
+    // Selecting a tab only picks the genre; its card opens from its own header tap.
     const selectGenre = (id) => {
         setActiveGenre(id);
-        setOpenGenre(id);
+        setOpenGenre(null);
         setOpenTool(null);
     };
 
@@ -540,7 +541,7 @@ export default function DocsExplorer() {
         const firstGenre = genres[0] ? genres[0].id : null;
         setQuery('');
         setActiveGenre(firstGenre);
-        setOpenGenre(firstGenre);
+        setOpenGenre(null);
         setOpenTool(null);
     };
 
@@ -582,7 +583,7 @@ export default function DocsExplorer() {
             </header>
 
             <p className="docs-muted mb-4 text-[13px] leading-relaxed">
-                Swipe the genre tabs sideways. Tap a genre to show its tools, tap the same tab again to hide it.
+                Swipe the genre tabs sideways. Tap a genre, then tap its card to expand the tools. Tap the active tab again to hide it.
             </p>
 
             {/* Search */}
@@ -701,7 +702,7 @@ export default function DocsExplorer() {
                         className="docs-chip docs-chip-button mt-4 inline-flex min-h-[42px] items-center gap-2 rounded-xl px-4 text-[12px] font-semibold active:scale-[0.98]"
                     >
                         <Icon name="rotate" className="h-3.5 w-3.5" />
-                        {normalizedQuery ? 'Reset filter' : genres[0] ? 'Tampilkan ' + genres[0].name : 'Reset filter'}
+                        {normalizedQuery ? 'Reset filter' : genres[0] ? 'Pilih ' + genres[0].name : 'Reset filter'}
                     </button>
                 </section>
             ) : (
@@ -742,8 +743,12 @@ export default function DocsExplorer() {
                                     <Chevron open={genreOpen} />
                                 </button>
 
-                                {genreOpen ? (
-                                    <div id={panelId} className="docs-panel docs-hairline border-t">
+                                <div
+                                    id={panelId}
+                                    aria-hidden={!genreOpen}
+                                    className={'docs-collapse' + (genreOpen ? ' docs-collapse-open' : '')}
+                                >
+                                    <div className="docs-collapse-inner">
                                         <div className="docs-hairline border-b p-3.5">
                                             <UrlBlock label="Genre endpoint" value={BACKEND_URL + genre.endpoint} />
                                         </div>
@@ -760,7 +765,7 @@ export default function DocsExplorer() {
                                             ))}
                                         </ul>
                                     </div>
-                                ) : null}
+                                </div>
                             </section>
                         );
                     })}
