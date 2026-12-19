@@ -6,7 +6,7 @@ const BACKEND_URL = 'https://na-api-nue-api-e7bfd3f4.koyeb.app';
 const MCP_URL = BACKEND_URL + '/mcp';
 const HEALTH_URL = BACKEND_URL + '/healthz';
 
-const CARD_CLASS = 'overflow-hidden rounded-2xl border border-white/[0.08] bg-[#141418]';
+const CARD_CLASS = 'docs-card rounded-2xl';
 
 // Genre = tool category. Add new tools under the matching genre;
 // the server mounts /mcp/<genre> automatically from its registry.
@@ -207,10 +207,8 @@ function Chevron({ open }) {
     return (
         <span
             className={
-                'grid h-8 w-8 shrink-0 place-items-center rounded-full border transition-colors ' +
-                (open
-                    ? 'border-pink-500/25 bg-pink-500/10 text-pink-300'
-                    : 'border-white/[0.07] bg-white/[0.03] text-zinc-400')
+                'grid h-8 w-8 shrink-0 place-items-center rounded-full transition-colors ' +
+                (open ? 'docs-chip' : 'docs-inner docs-muted')
             }
         >
             <Icon
@@ -247,11 +245,11 @@ function CopyButton({ value, compact = false }) {
             aria-label={copied ? 'Copied' : 'Copy to clipboard'}
             className={
                 compact
-                    ? 'grid h-9 w-9 shrink-0 place-items-center rounded-lg text-zinc-400 transition-colors hover:bg-white/[0.06] hover:text-zinc-100 active:scale-95'
-                    : 'inline-flex min-h-[30px] items-center gap-1.5 rounded-md px-2 text-[11px] font-semibold text-zinc-400 transition-colors hover:bg-white/[0.06] hover:text-zinc-100 active:scale-95'
+                    ? 'docs-action grid h-9 w-9 shrink-0 place-items-center rounded-lg active:scale-95'
+                    : 'docs-action inline-flex min-h-[30px] items-center gap-1.5 rounded-md px-2 text-[11px] font-semibold active:scale-95'
             }
         >
-            <Icon name={copied ? 'check' : 'copy'} className={'h-3.5 w-3.5 ' + (copied ? 'text-pink-300' : '')} />
+            <Icon name={copied ? 'check' : 'copy'} className={'h-3.5 w-3.5 ' + (copied ? 'docs-accent' : '')} />
             {compact ? null : <span>{copied ? 'Copied' : 'Copy'}</span>}
         </button>
     );
@@ -265,14 +263,14 @@ function Disclosure({ id, icon, title, meta, open, onToggle, children }) {
                 onClick={onToggle}
                 aria-expanded={open}
                 aria-controls={id}
-                className="flex min-h-[60px] w-full items-center gap-3 px-4 py-3 text-left transition-colors active:bg-white/[0.03]"
+                className="flex min-h-[60px] w-full items-center gap-3 px-4 py-3 text-left transition-colors active:bg-[rgba(240,190,134,0.06)]"
             >
-                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-white/[0.07] bg-white/[0.03] text-zinc-400">
+                <span className="docs-inner docs-muted grid h-10 w-10 shrink-0 place-items-center rounded-xl">
                     <Icon name={icon} className="h-[18px] w-[18px]" />
                 </span>
                 <span className="min-w-0 flex-1">
-                    <span className="block text-sm font-semibold text-zinc-100">{title}</span>
-                    {meta ? <span className="mt-0.5 block truncate text-[11.5px] text-zinc-400">{meta}</span> : null}
+                    <span className="docs-ink block text-sm font-semibold">{title}</span>
+                    {meta ? <span className="docs-muted mt-0.5 block truncate text-[11.5px]">{meta}</span> : null}
                 </span>
                 <Chevron open={open} />
             </button>
@@ -288,31 +286,31 @@ function Disclosure({ id, icon, title, meta, open, onToggle, children }) {
 function PanelMeta({ left, right }) {
     return (
         <div className="mb-2.5 flex items-center justify-between gap-2 px-0.5">
-            <span className="text-[11px] font-medium text-zinc-400">{left}</span>
-            {right ? <span className="shrink-0 text-[11px] text-zinc-500">{right}</span> : null}
+            <span className="docs-muted text-[11px] font-medium">{left}</span>
+            {right ? <span className="docs-subtle shrink-0 text-[11px]">{right}</span> : null}
         </div>
     );
 }
 
 function FieldList({ fields }) {
     return (
-        <ul className="overflow-hidden rounded-xl border border-white/[0.07] bg-black/20">
+        <ul className="docs-inner docs-stack overflow-hidden rounded-xl">
             {fields.map((field, index) => (
-                <li key={field.name + '-' + index} className="border-b border-white/[0.06] px-4 py-3 last:border-b-0">
+                <li key={field.name + '-' + index} className="px-4 py-3">
                     <div className="flex items-start justify-between gap-3">
                         <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-                            <code className="break-all font-mono text-[13px] font-medium text-zinc-100">{field.name}</code>
+                            <code className="docs-ink break-all font-mono text-[13px] font-medium">{field.name}</code>
                             {field.required === true ? (
-                                <span className="rounded-full bg-pink-500/10 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-pink-300">
+                                <span className="docs-chip rounded-full px-1.5 py-0.5 text-[9px] font-bold">
                                     required
                                 </span>
                             ) : null}
                         </div>
-                        <span className="shrink-0 rounded-md border border-white/[0.06] bg-white/[0.03] px-1.5 py-0.5 font-mono text-[10px] text-zinc-400">
+                        <span className="docs-inner docs-muted shrink-0 rounded-md px-1.5 py-0.5 font-mono text-[10px]">
                             {field.type}
                         </span>
                     </div>
-                    <p className="mt-1.5 text-[12.5px] leading-relaxed text-zinc-300">{field.description}</p>
+                    <p className="docs-body mt-1.5 text-[12.5px] leading-relaxed">{field.description}</p>
                 </li>
             ))}
         </ul>
@@ -321,33 +319,39 @@ function FieldList({ fields }) {
 
 function CodeBlock({ code, label = 'JSON' }) {
     return (
-        <div className="overflow-hidden rounded-xl border border-white/[0.07] bg-black/30">
-            <div className="flex items-center justify-between border-b border-white/[0.06] px-3.5 py-2">
-                <span className="font-mono text-[11px] text-zinc-400">{label}</span>
+        <div className="docs-code overflow-hidden rounded-xl">
+            <div className="docs-hairline flex items-center justify-between border-b px-3.5 py-2">
+                <span className="docs-subtle font-mono text-[11px]">{label}</span>
                 <CopyButton value={code} />
             </div>
-            <pre className="overflow-x-auto p-3.5 font-mono text-[12px] leading-relaxed text-zinc-300">{code}</pre>
+            <pre className="docs-url p-3.5 font-mono text-[12px] leading-relaxed">
+                {code}
+            </pre>
         </div>
     );
 }
 
-function EndpointRow({ label, value }) {
+function UrlBlock({ label, value }) {
     return (
-        <div className="flex items-center gap-1.5 px-3.5 py-3">
-            <div className="min-w-0 flex-1">
-                <p className="text-[11px] font-medium text-zinc-400">{label}</p>
-                <p className="mt-0.5 truncate font-mono text-[12px] text-zinc-200">{value}</p>
+        <div className="docs-code overflow-hidden rounded-xl">
+            <div className="docs-hairline flex items-center justify-between gap-2 border-b px-3.5 py-2">
+                <span className="docs-subtle text-[10.5px] font-medium">{label}</span>
+                <div className="flex items-center gap-0.5">
+                    <CopyButton value={value} compact />
+                    <a
+                        href={value}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        aria-label={'Open ' + label}
+                        className="docs-action grid h-9 w-9 shrink-0 place-items-center rounded-lg active:scale-95"
+                    >
+                        <Icon name="external" className="h-4 w-4" />
+                    </a>
+                </div>
             </div>
-            <CopyButton value={value} compact />
-            <a
-                href={value}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label={'Open ' + label}
-                className="grid h-9 w-9 shrink-0 place-items-center rounded-lg text-zinc-400 transition-colors hover:bg-white/[0.06] hover:text-zinc-100 active:scale-95"
-            >
-                <Icon name="external" className="h-4 w-4" />
-            </a>
+            <pre className="docs-url p-3.5 font-mono text-[12px] leading-relaxed">
+                {value}
+            </pre>
         </div>
     );
 }
@@ -357,11 +361,11 @@ function ToolPanel({ tool, tab, onTab }) {
     const panelId = 'panel-' + tool.name;
 
     return (
-        <div className="docs-panel border-t border-white/[0.06] px-4 pb-4 pt-3">
+        <div className="docs-panel docs-hairline border-t px-4 pb-4 pt-3">
             <div
                 role="tablist"
                 aria-label={tool.name + ' details'}
-                className="grid grid-cols-3 gap-1 rounded-xl border border-white/[0.06] bg-black/20 p-1"
+                className="docs-inner grid grid-cols-3 gap-1 rounded-xl p-1"
             >
                 {TOOL_TABS.map((item) => {
                     const active = tab === item.id;
@@ -377,7 +381,7 @@ function ToolPanel({ tool, tab, onTab }) {
                             onClick={() => onTab(item.id)}
                             className={
                                 'min-h-[40px] rounded-lg px-2 text-[12px] font-semibold transition-colors ' +
-                                (active ? 'bg-white/[0.09] text-zinc-100' : 'text-zinc-400 hover:text-zinc-200')
+                                (active ? 'docs-tab-active' : 'docs-tab-idle')
                             }
                         >
                             {item.label}
@@ -417,7 +421,7 @@ function ToolRow({ tool, open, onToggle, tab, onTab }) {
     const panelId = 'tool-panel-' + tool.name;
 
     return (
-        <li className={open ? 'bg-white/[0.02]' : ''}>
+        <li className={open ? 'docs-open' : ''}>
             <div className="px-4 pb-3 pt-3.5">
                 <button
                     type="button"
@@ -428,18 +432,16 @@ function ToolRow({ tool, open, onToggle, tab, onTab }) {
                 >
                     <span
                         className={
-                            'grid h-10 w-10 shrink-0 place-items-center rounded-xl border ' +
-                            (open
-                                ? 'border-pink-500/25 bg-pink-500/10 text-pink-300'
-                                : 'border-white/[0.07] bg-white/[0.03] text-zinc-400')
+                            'grid h-10 w-10 shrink-0 place-items-center rounded-xl ' +
+                            (open ? 'docs-chip' : 'docs-inner docs-muted')
                         }
                     >
                         <Icon name={tool.icon} className="h-[18px] w-[18px]" />
                     </span>
                     <span className="min-w-0 flex-1">
                         <span className="flex items-center gap-2">
-                            <code className="truncate font-mono text-sm font-semibold text-zinc-100">{tool.name}</code>
-                            <span className="shrink-0 text-[11px] text-zinc-500">
+                            <code className="docs-ink truncate font-mono text-sm font-semibold">{tool.name}</code>
+                            <span className="docs-subtle shrink-0 text-[11px]">
                                 {countLabel(tool.parameters.length, 'param')}
                             </span>
                         </span>
@@ -447,11 +449,7 @@ function ToolRow({ tool, open, onToggle, tab, onTab }) {
                     <Chevron open={open} />
                 </button>
 
-                <p
-                    className={
-                        'mt-2 text-[13px] leading-relaxed text-zinc-300 ' + (open ? '' : 'line-clamp-2')
-                    }
-                >
+                <p className={'docs-body mt-2 text-[13px] leading-relaxed ' + (open ? '' : 'line-clamp-2')}>
                     {tool.description}
                 </p>
 
@@ -461,7 +459,7 @@ function ToolRow({ tool, open, onToggle, tab, onTab }) {
                     aria-expanded={open}
                     aria-controls={panelId}
                     aria-label={open ? 'Tutup detail ' + tool.name : 'Baca selengkapnya ' + tool.name}
-                    className="mt-1 inline-flex min-h-[32px] items-center gap-1 text-[11.5px] font-semibold text-pink-300 transition-colors hover:text-pink-200"
+                    className="docs-link mt-1 inline-flex min-h-[32px] items-center gap-1 text-[11.5px] font-semibold"
                 >
                     {open ? 'Tutup detail' : 'Selengkapnya'}
                 </button>
@@ -483,6 +481,14 @@ export default function DocsExplorer() {
     const [openTool, setOpenTool] = useState(null);
     const [tab, setTab] = useState('params');
     const [openConnect, setOpenConnect] = useState(null);
+
+    // Paint the whole viewport warm while the docs page is mounted so the
+    // area behind the fixed bottom nav blends with the docs surface.
+    useEffect(() => {
+        const root = document.documentElement;
+        root.classList.add('docs-route');
+        return () => root.classList.remove('docs-route');
+    }, []);
 
     const normalizedQuery = query.trim().toLowerCase();
 
@@ -548,30 +554,32 @@ export default function DocsExplorer() {
     ];
 
     return (
-        <div className="docs-page mx-auto max-w-2xl animate-fade-in">
+        <div className="docs-page docs-surface docs-shell -mx-4 -mt-6 max-w-2xl px-4 pt-5 md:mx-auto md:mt-0 md:px-6 md:pb-6 md:pt-6">
             {/* Compact app header */}
             <header className="mb-5 flex items-start gap-3">
-                <div className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl border border-pink-500/25 bg-pink-500/10 text-pink-300">
+                <div className="docs-chip grid h-12 w-12 shrink-0 place-items-center rounded-2xl">
                     <Icon name="server" className="h-5 w-5" />
                 </div>
                 <div className="min-w-0 flex-1">
-                    <h1 className="text-xl font-bold leading-tight tracking-tight text-zinc-100">Puru Tools MCP</h1>
-                    <p className="mt-0.5 text-xs text-zinc-400">
-                        {countLabel(totalTools, 'tool')} · {countLabel(genres.length, 'genre')} · Streamable HTTP
+                    <h1 className="docs-display docs-ink text-[26px] font-bold leading-tight tracking-tight">
+                        Puru Tools MCP
+                    </h1>
+                    <p className="docs-muted mt-1 text-xs">
+                        {countLabel(totalTools, 'tool')}, {countLabel(genres.length, 'genre')}, Streamable HTTP
                     </p>
                 </div>
-                <span className="mt-0.5 shrink-0 rounded-full border border-white/[0.07] bg-white/[0.03] px-2 py-0.5 font-mono text-[10.5px] text-zinc-300">
+                <span className="docs-chip mt-1 shrink-0 rounded-full px-2 py-0.5 font-mono text-[10.5px]">
                     v0.1.0
                 </span>
             </header>
 
-            <p className="mb-4 text-[13px] leading-relaxed text-zinc-400">
+            <p className="docs-muted mb-4 text-[13px] leading-relaxed">
                 Tap a section to expand. Parameters, examples, and responses are grouped inside each tool.
             </p>
 
             {/* Search */}
             <div className="relative mb-4">
-                <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-500">
+                <span className="docs-subtle pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2">
                     <Icon name="search" className="h-4 w-4" />
                 </span>
                 <label htmlFor="docs-search" className="sr-only">Search tools</label>
@@ -584,7 +592,7 @@ export default function DocsExplorer() {
                         setOpenTool(null);
                     }}
                     placeholder="Search tools or parameters"
-                    className="docs-search h-12 w-full rounded-xl border border-white/[0.07] bg-white/[0.03] pl-10 pr-10 text-sm text-zinc-100 outline-none transition-colors placeholder:text-zinc-500 focus:border-pink-500/30 focus:bg-white/[0.05]"
+                    className="docs-search docs-input h-12 w-full rounded-xl pl-10 pr-10 text-sm"
                 />
                 {query ? (
                     <button
@@ -594,7 +602,7 @@ export default function DocsExplorer() {
                             setOpenTool(null);
                         }}
                         aria-label="Clear search"
-                        className="absolute right-2 top-1/2 grid h-8 w-8 -translate-y-1/2 place-items-center rounded-lg text-zinc-400 transition-colors hover:bg-white/[0.06] hover:text-zinc-100"
+                        className="docs-action absolute right-2 top-1/2 grid h-8 w-8 -translate-y-1/2 place-items-center rounded-lg"
                     >
                         <Icon name="x" className="h-4 w-4" />
                     </button>
@@ -609,10 +617,8 @@ export default function DocsExplorer() {
                         onClick={() => selectGenre('all')}
                         aria-pressed={activeGenre === 'all'}
                         className={
-                            'shrink-0 rounded-full border px-3 py-1.5 text-[11.5px] font-semibold transition-colors ' +
-                            (activeGenre === 'all'
-                                ? 'border-pink-500/25 bg-pink-500/10 text-pink-300'
-                                : 'border-white/[0.07] bg-white/[0.03] text-zinc-400 hover:text-zinc-200')
+                            'shrink-0 rounded-full px-3 py-1.5 text-[11.5px] font-semibold transition-colors ' +
+                            (activeGenre === 'all' ? 'docs-chip' : 'docs-chip-idle')
                         }
                     >
                         All ({totalTools})
@@ -624,10 +630,8 @@ export default function DocsExplorer() {
                             onClick={() => selectGenre(genre.id)}
                             aria-pressed={activeGenre === genre.id}
                             className={
-                                'inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-[11.5px] font-semibold transition-colors ' +
-                                (activeGenre === genre.id
-                                    ? 'border-pink-500/25 bg-pink-500/10 text-pink-300'
-                                    : 'border-white/[0.07] bg-white/[0.03] text-zinc-400 hover:text-zinc-200')
+                                'inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-[11.5px] font-semibold transition-colors ' +
+                                (activeGenre === genre.id ? 'docs-chip' : 'docs-chip-idle')
                             }
                         >
                             <Icon name={genre.icon} className="h-3.5 w-3.5" />
@@ -639,29 +643,26 @@ export default function DocsExplorer() {
 
             {/* Connection: both rows collapsed by default to keep the first screen short */}
             {!isFiltering ? (
-                <section className={CARD_CLASS + ' mb-5'}>
+                <section className={CARD_CLASS + ' docs-stack mb-5'}>
                     <Disclosure
                         id="connect-endpoints"
                         icon="link"
                         title="Endpoints"
-                        meta={countLabel(endpointLinks.length, 'route')}
+                        meta={countLabel(endpointLinks.length, 'route') + ', full URLs'}
                         open={openConnect === 'endpoints'}
                         onToggle={() => toggleConnect('endpoints')}
                     >
-                        <div className="overflow-hidden rounded-xl border border-white/[0.07] bg-white/[0.02]">
-                            {endpointLinks.map((row, index) => (
-                                <div key={row.label} className={index > 0 ? 'border-t border-white/[0.06]' : ''}>
-                                    <EndpointRow label={row.label} value={row.value} />
-                                </div>
+                        <div className="space-y-2.5">
+                            {endpointLinks.map((row) => (
+                                <UrlBlock key={row.label} label={row.label} value={row.value} />
                             ))}
                         </div>
                     </Disclosure>
-                    <div className="h-px bg-white/[0.06]"></div>
                     <Disclosure
                         id="connect-config"
                         icon="code"
                         title="Client config"
-                        meta="mcp.json · copy and paste"
+                        meta="Copy-paste JSON"
                         open={openConnect === 'config'}
                         onToggle={() => toggleConnect('config')}
                     >
@@ -672,11 +673,11 @@ export default function DocsExplorer() {
 
             {isFiltering ? (
                 <div className="mb-2.5 flex items-center justify-between gap-2 px-1">
-                    <span className="text-[11.5px] text-zinc-400">{countLabel(visibleCount, 'tool')} found</span>
+                    <span className="docs-muted text-[11.5px]">{countLabel(visibleCount, 'tool')} found</span>
                     <button
                         type="button"
                         onClick={resetFilters}
-                        className="text-[11.5px] font-semibold text-pink-300 transition-colors hover:text-pink-200"
+                        className="docs-link text-[11.5px] font-semibold"
                     >
                         Reset
                     </button>
@@ -686,15 +687,15 @@ export default function DocsExplorer() {
             {/* Genre sections */}
             {visibleGenres.length === 0 ? (
                 <section className={CARD_CLASS + ' p-6 text-center'}>
-                    <div className="mx-auto mb-3 grid h-12 w-12 place-items-center rounded-2xl border border-white/[0.07] bg-white/[0.03] text-zinc-400">
+                    <div className="docs-inner docs-muted mx-auto mb-3 grid h-12 w-12 place-items-center rounded-2xl">
                         <Icon name="search" className="h-5 w-5" />
                     </div>
-                    <h2 className="text-sm font-semibold text-zinc-100">No tools found</h2>
-                    <p className="mt-1 text-[12px] text-zinc-400">Try another keyword or genre.</p>
+                    <h2 className="docs-display docs-ink text-lg font-semibold">No tools found</h2>
+                    <p className="docs-muted mt-1 text-[12px]">Try another keyword or genre.</p>
                     <button
                         type="button"
                         onClick={resetFilters}
-                        className="mt-4 inline-flex min-h-[42px] items-center gap-2 rounded-xl border border-pink-500/25 bg-pink-500/10 px-4 text-[12px] font-semibold text-pink-200 transition-colors hover:bg-pink-500/[0.15] active:scale-[0.98]"
+                        className="docs-chip docs-chip-button mt-4 inline-flex min-h-[42px] items-center gap-2 rounded-xl px-4 text-[12px] font-semibold active:scale-[0.98]"
                     >
                         <Icon name="rotate" className="h-3.5 w-3.5" />
                         Reset filter
@@ -713,20 +714,20 @@ export default function DocsExplorer() {
                                     onClick={() => setOpenGenre((prev) => (prev === genre.id ? null : genre.id))}
                                     aria-expanded={genreOpen}
                                     aria-controls={panelId}
-                                    className="flex min-h-[68px] w-full items-center gap-3 px-4 py-3.5 text-left transition-colors active:bg-white/[0.03]"
+                                    className="flex min-h-[68px] w-full items-center gap-3 px-4 py-3.5 text-left transition-colors active:bg-[rgba(240,190,134,0.06)]"
                                 >
-                                    <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-pink-500/25 bg-pink-500/10 text-pink-300">
+                                    <span className="docs-chip grid h-10 w-10 shrink-0 place-items-center rounded-xl">
                                         <Icon name={genre.icon} className="h-[18px] w-[18px]" />
                                     </span>
                                     <span className="min-w-0 flex-1">
                                         <span className="flex items-center gap-2">
-                                            <span className="font-mono text-[10px] text-zinc-500">{pad2(genreIndex + 1)}</span>
-                                            <span className="text-sm font-bold text-zinc-100">{genre.name}</span>
-                                            <span className="rounded-full border border-white/[0.07] bg-white/[0.03] px-1.5 py-0.5 text-[9.5px] font-semibold text-zinc-400">
+                                            <span className="docs-subtle font-mono text-[10px]">{pad2(genreIndex + 1)}</span>
+                                            <span className="docs-display docs-ink text-[17px] font-semibold">{genre.name}</span>
+                                            <span className="docs-inner docs-muted rounded-full px-1.5 py-0.5 text-[9.5px] font-semibold">
                                                 {countLabel(genre.tools.length, 'tool')}
                                             </span>
                                         </span>
-                                        <span className="mt-0.5 block text-[11.5px] leading-relaxed text-zinc-400">
+                                        <span className="docs-muted mt-0.5 block text-[12px] leading-relaxed">
                                             {genre.description}
                                         </span>
                                     </span>
@@ -734,15 +735,11 @@ export default function DocsExplorer() {
                                 </button>
 
                                 {genreOpen ? (
-                                    <div id={panelId} className="docs-panel border-t border-white/[0.07]">
-                                        <div className="flex items-center gap-2 border-b border-white/[0.06] bg-white/[0.02] px-4 py-2.5">
-                                            <Icon name="link" className="h-3.5 w-3.5 shrink-0 text-zinc-500" />
-                                            <code className="min-w-0 flex-1 truncate font-mono text-[11px] text-zinc-300">
-                                                {BACKEND_URL + genre.endpoint}
-                                            </code>
-                                            <CopyButton value={BACKEND_URL + genre.endpoint} compact />
+                                    <div id={panelId} className="docs-panel docs-hairline border-t">
+                                        <div className="docs-hairline border-b p-3.5">
+                                            <UrlBlock label="Genre endpoint" value={BACKEND_URL + genre.endpoint} />
                                         </div>
-                                        <ul className="divide-y divide-white/[0.06]">
+                                        <ul className="docs-stack">
                                             {genre.tools.map((tool) => (
                                                 <ToolRow
                                                     key={tool.name}
@@ -773,10 +770,10 @@ export default function DocsExplorer() {
                         open={openConnect === 'about'}
                         onToggle={() => toggleConnect('about')}
                     >
-                        <p className="text-[13px] leading-relaxed text-zinc-300">
+                        <p className="docs-body text-[12.5px] leading-relaxed">
                             Tool descriptions are written in English. Genre endpoints are mounted automatically from the server registry, so a
                             new genre only needs a{' '}
-                            <code className="rounded bg-white/[0.06] px-1 py-0.5 font-mono text-[11px] text-zinc-300">
+                            <code className="docs-inline-code rounded px-1 py-0.5 font-mono text-[11px]">
                                 genre_&lt;name&gt;.go
                             </code>{' '}
                             file.
