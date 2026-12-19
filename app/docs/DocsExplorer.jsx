@@ -263,7 +263,7 @@ function Disclosure({ id, icon, title, meta, open, onToggle, children }) {
                 onClick={onToggle}
                 aria-expanded={open}
                 aria-controls={id}
-                className="flex min-h-[60px] w-full items-center gap-3 px-4 py-3 text-left transition-colors active:bg-[rgba(240,190,134,0.06)]"
+                className="flex min-h-[60px] w-full items-center gap-3 px-4 py-3 text-left transition-colors active:bg-[rgba(236,72,153,0.06)]"
             >
                 <span className="docs-inner docs-muted grid h-10 w-10 shrink-0 place-items-center rounded-xl">
                     <Icon name={icon} className="h-[18px] w-[18px]" />
@@ -481,14 +481,6 @@ export default function DocsExplorer() {
     const [openTool, setOpenTool] = useState(null);
     const [tab, setTab] = useState('params');
     const [openConnect, setOpenConnect] = useState(null);
-
-    // Paint the whole viewport warm while the docs page is mounted so the
-    // area behind the fixed bottom nav blends with the docs surface.
-    useEffect(() => {
-        const root = document.documentElement;
-        root.classList.add('docs-route');
-        return () => root.classList.remove('docs-route');
-    }, []);
 
     const normalizedQuery = query.trim().toLowerCase();
 
@@ -714,7 +706,7 @@ export default function DocsExplorer() {
                                     onClick={() => setOpenGenre((prev) => (prev === genre.id ? null : genre.id))}
                                     aria-expanded={genreOpen}
                                     aria-controls={panelId}
-                                    className="flex min-h-[68px] w-full items-center gap-3 px-4 py-3.5 text-left transition-colors active:bg-[rgba(240,190,134,0.06)]"
+                                    className="flex min-h-[68px] w-full items-center gap-3 px-4 py-3.5 text-left transition-colors active:bg-[rgba(236,72,153,0.06)]"
                                 >
                                     <span className="docs-chip grid h-10 w-10 shrink-0 place-items-center rounded-xl">
                                         <Icon name={genre.icon} className="h-[18px] w-[18px]" />
