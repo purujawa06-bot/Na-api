@@ -3,7 +3,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 
 const BACKEND_URL = 'https://na-api-nue-api-e7bfd3f4.koyeb.app';
-const MCP_URL = BACKEND_URL + '/mcp';
 const HEALTH_URL = BACKEND_URL + '/healthz';
 
 const CARD_CLASS = 'docs-card rounded-2xl';
@@ -580,17 +579,15 @@ export default function DocsExplorer() {
 
     const quickConnect = JSON.stringify(
         {
-            mcpServers: {
-                'puru-tools-mcp': { url: MCP_URL },
-                'puru-tools-mcp-web': { url: MCP_URL.replace('/mcp', '/mcp/web') },
-            },
+            mcpServers: Object.fromEntries(
+                genres.map((genre) => ['puru-tools-mcp-' + genre.id, { url: BACKEND_URL + genre.endpoint }])
+            ),
         },
         null,
         2
     );
 
     const endpointLinks = [
-        { label: 'All genres', value: MCP_URL },
         { label: 'Web genre', value: BACKEND_URL + '/mcp/web' },
         { label: 'Health check', value: HEALTH_URL },
     ];

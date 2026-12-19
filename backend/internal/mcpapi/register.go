@@ -55,23 +55,20 @@ func newServer() *mcp.Server {
 func Register(mux *http.ServeMux, deps *app.Deps) {
 	_ = deps
 
-	// Root /mcp: combined server with every genre's tools (backward compatible).
-	rootServer := newServer()
+	// Only genre endpoints are mounted: /mcp/<genre>. The bare /mcp path
+	// intentionally does not exist.
 	genreHandlers := make(map[string]http.Handler, len(genreRegistry))
 	for name, add := range genreRegistry {
-		add(rootServer)
-
 		genreServer := newServer()
 		add(genreServer)
 		genreHandlers[name] = mcp.NewStreamableHTTPHandler(func(_ *http.Request) *mcp.Server {
 			return genreServer
 		}, nil)
 	}
-	rootHandler := mcp.NewStreamableHTTPHandler(func(_ *http.Request) *mcp.Server {
-		return rootServer
-	}, nil)
 
-	mux.Handle("/mcp", rootHandler)
+	mux.Handle("/mcp", http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		httpx.Error(w, http.StatusNotFound, "use /mcp/<genre>")
+	}))
 	mux.Handle("/mcp/", genreDispatch(genreHandlers))
 }
 

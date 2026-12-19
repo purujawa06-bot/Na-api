@@ -1,4 +1,4 @@
-backend/internal/mcpapi/register.go - MCP server registry + dispatch otomatis /mcp/<genre> (root /mcp = gabungan semua genre).
+backend/internal/mcpapi/register.go - MCP server registry + dispatch hanya /mcp/<genre> (root /mcp tidak dipasang).
 backend/internal/mcpapi/genre_web.go - Genre "web" (init self-register): tools web_fetch (text/html, paging) + get_file (embed image/audio/file) + http_request (custom method/headers/body).
 backend/internal/mcpapi/get_file.go - Handler get_file: download file -> ImageContent/AudioContent/EmbeddedResource blob (cap 5 MiB).
 backend/internal/mcpapi/http_request.go - Handler http_request: custom HTTP method + caller headers/body -> status/headers/body (cap 1 MiB).

@@ -15,7 +15,7 @@
 
 ## Arsitektur & batasan
 - Next.js 14 App Router static export (GitHub Pages) + backend Go/Fiber (`backend/internal/*`). Frontend memanggil backend **langsung**.
-- MCP server: `backend/internal/mcpapi/register.go` pakai `github.com/modelcontextprotocol/go-sdk/mcp`, endpoint `/mcp` (Streamable HTTP, gabungan semua genre). Deskripsi/prompt tool MCP wajib English. Genre otomatis: tiap genre = file `genre_<name>.go` dengan `init()` -> `RegisterGenre("<name>", ...)`; route `/mcp/<genre>` ter-mount otomatis dari registry, jangan tambah `mux.Handle` per genre manual.
+- MCP server: `backend/internal/mcpapi/register.go` pakai `github.com/modelcontextprotocol/go-sdk/mcp`, endpoint `/mcp/<genre>` saja (Streamable HTTP; root `/mcp` sengaja tidak dipasang). Deskripsi/prompt tool MCP wajib English. Genre otomatis: tiap genre = file `genre_<name>.go` dengan `init()` -> `RegisterGenre("<name>", ...)`; route `/mcp/<genre>` ter-mount otomatis dari registry, jangan tambah `mux.Handle` per genre manual.
 - Base URL frontend (`lib/apiBase.js`): `NEXT_PUBLIC_BACKEND_URL` → `config.json.backendUrl` → `http://localhost:8081`. Backend Koyeb: `https://na-api-nue-api-e7bfd3f4.koyeb.app`.
 - `lib/` = util frontend/referensi; UI: `components/`, `app/{docs,blog,chat,...}`.
 - Middleware Go: rate limit 100 req/menit/IP, CORS. Next export: `output: 'export'`, `images.unoptimized`.
@@ -30,4 +30,4 @@
 - Env lokal: `.env.example` → `.env.local`. Tanpa `PURUBOY_PG_URL`, `lib/db.js` pakai pool dummy (throw saat query, import aman).
 
 ## Project Memory
-- Proyek `purulocal-bot/` dan API `backend/internal/purulocal/` sudah dihapus; arah baru backend: Puru Tools MCP server via `github.com/modelcontextprotocol/go-sdk/mcp` (entry `backend/internal/mcpapi/register.go`, endpoint `/mcp`).
+- Proyek `purulocal-bot/` dan API `backend/internal/purulocal/` sudah dihapus; arah baru backend: Puru Tools MCP server via `github.com/modelcontextprotocol/go-sdk/mcp` (entry `backend/internal/mcpapi/register.go`, endpoint `/mcp/<genre>` saja).
