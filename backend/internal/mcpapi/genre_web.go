@@ -19,4 +19,9 @@ func addWebTools(server *mcp.Server) {
 		Name:        "get_file",
 		Description: "Download a file from a URL and embed it in the result (image, audio, or generic file resource). Use web_fetch for text/HTML pages.",
 	}, getFile)
+
+	mcp.AddTool(server, &mcp.Tool{
+		Name:        "http_request",
+		Description: "Send a custom HTTP request with any method, headers, and body set by the caller. Returns the status, response headers, and body even for 4xx/5xx responses. Use web_fetch for simple paged GET text/HTML.",
+	}, httpRequest)
 }

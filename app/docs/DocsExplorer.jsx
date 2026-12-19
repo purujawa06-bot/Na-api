@@ -16,7 +16,7 @@ const genres = [
         name: 'Web',
         icon: 'globe',
         endpoint: '/mcp/web',
-        description: 'Fetch and read content from the public web, and embed files.',
+        description: 'Fetch and read content from the public web, send custom HTTP requests, and embed files.',
         tools: [
             {
                 name: 'web_fetch',
@@ -65,6 +65,38 @@ const genres = [
                         { name: '[2] ImageContent', type: 'image/*', description: 'Embedded image data when the file is an image.' },
                         { name: '[2] AudioContent', type: 'audio/*', description: 'Embedded audio data when the file is audio.' },
                         { name: '[2] EmbeddedResource', type: 'other files', description: 'Generic embedded file blob (URI, mimeType, blob). Max 5 MiB.' },
+                    ],
+                },
+            },
+            {
+                name: 'http_request',
+                icon: 'send',
+                description: 'Send a custom HTTP request with any method, headers, and body set by the caller. Returns status, headers, and body even for 4xx/5xx responses. Use web_fetch for simple paged GET.',
+                parameters: [
+                    { name: 'url', type: 'string', required: true, description: 'The HTTP or HTTPS URL to request.' },
+                    { name: 'method', type: 'string', required: false, description: 'HTTP method: GET, POST, PUT, PATCH, DELETE, HEAD, or OPTIONS. Default: GET.' },
+                    { name: 'headers', type: 'object', required: false, description: 'Request headers to set, as a JSON object of name/value strings. Default: none.' },
+                    { name: 'body', type: 'string', required: false, description: 'Raw request body to send, for example JSON text. Default: empty.' },
+                ],
+                example: {
+                    url: 'https://example.com/api/items',
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        Authorization: 'Bearer YOUR_TOKEN',
+                    },
+                    body: '{"name":"example"}',
+                },
+                response: {
+                    kind: 'Structured output (JSON)',
+                    fields: [
+                        { name: 'url', type: 'string', description: 'The final URL after redirects.' },
+                        { name: 'method', type: 'string', description: 'The method that was sent.' },
+                        { name: 'status', type: 'integer', description: 'HTTP status code of the response.' },
+                        { name: 'ok', type: 'boolean', description: 'True for 2xx responses.' },
+                        { name: 'headers', type: 'object', description: 'Response headers as name/value strings.' },
+                        { name: 'body', type: 'string', description: 'Response body as text. Max 1 MiB.' },
+                        { name: 'truncated', type: 'boolean', description: 'True if the response body exceeded 1 MiB and was cut.' },
                     ],
                 },
             },
@@ -161,6 +193,12 @@ const ICONS = {
         <>
             <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
             <path d="M3 3v5h5" />
+        </>
+    ),
+    send: (
+        <>
+            <path d="m22 2-7 20-4-9-9-13Z" />
+            <path d="M22 2 11 13" />
         </>
     ),
 };
