@@ -655,7 +655,7 @@ export default function DocsExplorer() {
     );
 
     const endpointLinks = [
-        { label: 'Web genre', value: BACKEND_URL + '/mcp/web' },
+        ...genres.map((genre) => ({ label: genre.name + ' genre', value: BACKEND_URL + genre.endpoint })),
         { label: 'Health check', value: HEALTH_URL },
     ];
 
