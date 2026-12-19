@@ -213,7 +213,7 @@ function Chevron({ open }) {
         >
             <Icon
                 name="chevronDown"
-                className={'h-3.5 w-3.5 transition-transform duration-200 ' + (open ? 'rotate-180' : '')}
+                className={'h-3.5 w-3.5 ' + (open ? 'rotate-180' : '')}
             />
         </span>
     );
@@ -477,7 +477,6 @@ function ToolRow({ tool, open, onToggle, tab, onTab }) {
 export default function DocsExplorer() {
     const [query, setQuery] = useState('');
     const [activeGenre, setActiveGenre] = useState(genres[0] ? genres[0].id : null);
-    const [renderedGenre, setRenderedGenre] = useState(genres[0] ? genres[0].id : null);
     const [openGenre, setOpenGenre] = useState(null);
     const [openTool, setOpenTool] = useState(null);
     const [tab, setTab] = useState('params');
@@ -488,13 +487,13 @@ export default function DocsExplorer() {
     // Browsing shows the single genre picked in the tab bar; searching spans every genre.
     const visibleGenres = useMemo(() => {
         return genres
-            .filter((genre) => normalizedQuery !== '' || genre.id === renderedGenre)
+            .filter((genre) => normalizedQuery !== '' || genre.id === activeGenre)
             .map((genre) => ({
                 ...genre,
                 tools: genre.tools.filter((tool) => matches(tool, genre, normalizedQuery)),
             }))
             .filter((genre) => genre.tools.length > 0);
-    }, [renderedGenre, normalizedQuery]);
+    }, [activeGenre, normalizedQuery]);
 
     const visibleCount = visibleGenres.reduce((sum, genre) => sum + genre.tools.length, 0);
     const isFiltering = normalizedQuery !== '';
@@ -513,52 +512,19 @@ export default function DocsExplorer() {
         setOpenConnect((prev) => (prev === id ? null : id));
     };
 
-    const switchTimerRef = useRef(null);
-
-    const clearSwitchTimer = () => {
-        if (switchTimerRef.current) {
-            clearTimeout(switchTimerRef.current);
-            switchTimerRef.current = null;
-        }
-    };
-
-    useEffect(
-        () => () => {
-            if (switchTimerRef.current) clearTimeout(switchTimerRef.current);
-        },
-        []
-    );
-
-    // Tabs settle slowly: hiding or switching first collapses the open card
-    // (0.55s CSS transition), and only then swaps what is rendered, so the
-    // items below glide into the freed space instead of jumping.
-    // Returns ms to wait before scrolling to the section, or -1 when hidden.
+    // Tabs switch instantly: tapping the active tab again hides its genre right away.
+    // Returns false when hidden so the caller skips scrolling to the section.
     const toggleGenreTab = (id) => {
-        clearSwitchTimer();
         if (activeGenre === id) {
             setActiveGenre(null);
             setOpenGenre(null);
             setOpenTool(null);
-            switchTimerRef.current = setTimeout(() => {
-                setRenderedGenre(null);
-                switchTimerRef.current = null;
-            }, 600);
-            return -1;
+            return false;
         }
-        const wasOpen = openGenre !== null;
         setActiveGenre(id);
         setOpenGenre(null);
         setOpenTool(null);
-        if (renderedGenre === id) return 0;
-        if (renderedGenre && wasOpen) {
-            switchTimerRef.current = setTimeout(() => {
-                setRenderedGenre(id);
-                switchTimerRef.current = null;
-            }, 600);
-            return 600;
-        }
-        setRenderedGenre(id);
-        return 0;
+        return true;
     };
 
     const toggleTool = (id) => {
@@ -568,10 +534,8 @@ export default function DocsExplorer() {
 
     const resetFilters = () => {
         const firstGenre = genres[0] ? genres[0].id : null;
-        clearSwitchTimer();
         setQuery('');
         setActiveGenre(firstGenre);
-        setRenderedGenre(firstGenre);
         setOpenGenre(null);
         setOpenTool(null);
     };
@@ -663,17 +627,17 @@ export default function DocsExplorer() {
                                 aria-selected={active}
                                 aria-controls={'genre-panel-' + genre.id}
                                 onClick={(event) => {
-                                    const settleMs = toggleGenreTab(genre.id);
+                                    const shown = toggleGenreTab(genre.id);
                                     event.currentTarget.scrollIntoView({
                                         behavior: 'smooth',
                                         inline: 'center',
                                         block: 'nearest',
                                     });
-                                    if (settleMs < 0) return;
+                                    if (!shown) return;
                                     setTimeout(() => {
                                         const section = document.getElementById('genre-section-' + genre.id);
                                         if (section) section.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                                    }, settleMs + 80);
+                                    }, 80);
                                 }}
                                 className={
                                     'inline-flex min-h-[44px] shrink-0 snap-start items-center gap-2 whitespace-nowrap rounded-full px-4 text-[13px] font-semibold transition-all active:scale-[0.97] ' +

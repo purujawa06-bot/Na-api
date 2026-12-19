@@ -164,19 +164,15 @@ body {
     from { opacity: 0; transform: translateY(-3px); }
     to { opacity: 1; transform: translateY(0); }
 }
-.docs-panel { animation: docsPanelIn 0.28s ease-out; }
-/* Expand/collapse: 0fr -> 1fr grid rows animate height slowly (JS settle waits 600ms) */
+.docs-panel { animation: none; }
+/* Expand/collapse: instant show/hide via 0fr/1fr rows, no transition */
 .docs-collapse {
     display: grid;
     grid-template-rows: 0fr;
     border-top: 1px solid transparent;
     opacity: 0;
     visibility: hidden;
-    transition:
-        grid-template-rows 0.55s ease-in-out,
-        opacity 0.4s ease,
-        border-color 0.55s ease-in-out,
-        visibility 0.55s;
+    transition: none;
 }
 .docs-collapse-open {
     grid-template-rows: 1fr;
