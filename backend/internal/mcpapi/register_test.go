@@ -65,7 +65,7 @@ func TestMetaServerExposesThreeMetaToolsAndCatalog(t *testing.T) {
 			t.Fatalf("catalog entry incomplete: %+v", e)
 		}
 	}
-	for _, want := range []string{"web_fetch", "http_request", "speechma_captcha", "speechma_tts", "speechma_voices", "describeimage_ask_with_image"} {
+	for _, want := range []string{"web_fetch", "http_request", "speechma_captcha", "speechma_tts", "speechma_poll", "speechma_voices", "describeimage_ask_with_image"} {
 		if !names[want] {
 			t.Fatalf("catalog missing %q; got %v", want, names)
 		}

@@ -181,7 +181,7 @@ const genres = [
             {
                 name: 'speechma_tts',
                 icon: 'audio',
-                description: 'Verify a SpeechMa captcha code and generate speech audio (MP3) for text in a chosen voice, stored as self-hosted temp media. Returns the public download URL. Use speechma_captcha first to get the token and cookie. The file is temporary and auto-deleted after 10 minutes.',
+                description: 'Verify a SpeechMa captcha code and generate speech audio (MP3) for text in a chosen voice, stored as self-hosted temp media. Returns the public download URL as structured output when generation finishes synchronously. Use speechma_captcha first to get the token and cookie. Long or busy generations are async: then this returns job_id with job_status processing and no download_url yet — call speechma_poll with that job_id repeatedly (waiting retry_after_seconds between calls) until it returns download_url. The final file is temporary and auto-deleted after 10 minutes.',
                 parameters: [
                     { name: 'text', type: 'string', required: true, description: 'The text to read aloud.' },
                     { name: 'voice', type: 'string', required: false, description: 'SpeechMa voice id. Default: ai-id-id-documentary-m.' },
@@ -199,11 +199,43 @@ const genres = [
                 response: {
                     kind: 'Structured output (JSON)',
                     fields: [
-                        { name: 'download_url', type: 'string', description: 'Public download URL of the generated MP3 (self-hosted at /public/temp/..., auto-deleted after 10 minutes).' },
+                        { name: 'download_url', type: 'string', description: 'Public download URL of the generated MP3 (self-hosted at /public/temp/..., auto-deleted after 10 minutes). Empty while job_status is processing.' },
+                        { name: 'job_id', type: 'string', description: 'Async job id to pass to speechma_poll when generation did not finish synchronously.' },
+                        { name: 'job_status', type: 'string', description: 'Job state: done (audio ready), processing, or queued.' },
+                        { name: 'retry_after_seconds', type: 'integer', description: 'Seconds to wait before the next speechma_poll call (processing jobs only).' },
+                        { name: 'manual_poll_url', type: 'string', description: 'Manual GET endpoint URL for polling this job via curl (English JSON response) when job_status is processing.' },
+                        { name: 'message', type: 'string', description: 'Human-readable English status message with manual polling instructions when job_status is processing.' },
                         { name: 'voice', type: 'string', description: 'The voice id that was used.' },
                         { name: 'mime_type', type: 'string', description: 'Audio content type, for example audio/mpeg.' },
                         { name: 'size_bytes', type: 'integer', description: 'Generated audio size in bytes. Max 10 MiB.' },
                         { name: 'status', type: 'integer', description: 'HTTP status of the TTS request.' },
+                    ],
+                },
+            },
+            {
+                name: 'speechma_poll',
+                icon: 'audio',
+                description: 'Poll an async SpeechMa TTS job by job_id (from speechma_tts). Call repeatedly, waiting retry_after_seconds between calls, until job_status is done and download_url is present. While the job is still queued or processing it returns the same job_id with job_status and retry_after_seconds. Manual polling is also available via HTTP GET (English JSON, one poll per request): GET /api/speechma/poll?job_id=<JOB_ID>. The finished MP3 is stored as self-hosted temp media and auto-deleted after 10 minutes.',
+                parameters: [
+                    { name: 'job_id', type: 'string', required: false, description: 'The job_id returned by speechma_tts when job_status is processing.' },
+                    { name: 'job_token', type: 'string', required: false, description: 'Alias for job_id (the upstream job_token).' },
+                    { name: 'cookie', type: 'string', required: false, description: 'Cookie header returned by speechma_tts. Default: none.' },
+                ],
+                example: {
+                    job_id: 'JOB_ID_FROM_SPEECHMA_TTS',
+                },
+                response: {
+                    kind: 'Structured output (JSON)',
+                    fields: [
+                        { name: 'download_url', type: 'string', description: 'Public download URL of the finished MP3 (self-hosted at /public/temp/..., auto-deleted after 10 minutes) when job_status is done.' },
+                        { name: 'job_id', type: 'string', description: 'The job id to poll again while the job is not done.' },
+                        { name: 'job_status', type: 'string', description: 'Job state: done (audio ready), processing, or queued.' },
+                        { name: 'retry_after_seconds', type: 'integer', description: 'Seconds to wait before the next speechma_poll call.' },
+                        { name: 'manual_poll_url', type: 'string', description: 'Manual GET endpoint URL for polling this job via curl (English JSON response).' },
+                        { name: 'message', type: 'string', description: 'Human-readable English status message with manual polling instructions.' },
+                        { name: 'mime_type', type: 'string', description: 'Audio content type, for example audio/mpeg.' },
+                        { name: 'size_bytes', type: 'integer', description: 'Generated audio size in bytes. Max 10 MiB.' },
+                        { name: 'status', type: 'integer', description: 'HTTP status of the poll request.' },
                     ],
                 },
             },

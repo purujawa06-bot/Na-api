@@ -3,8 +3,8 @@ backend/internal/mcpapi/meta.go - Meta MCP endpoint (/mcp): tools_list, tools_se
 backend/internal/mcpapi/genre_web.go - Genre "web" (init self-register): tools web_fetch (text/html, paging) + http_request (custom method/headers/body).
 backend/internal/mcpapi/mediastore.go - Helper self-hosted temp media (/public/temp/...) untuk response media MCP (auto-delete tiap 10 menit, retry hapus file bandel).
 backend/internal/mcpapi/http_request.go - Handler http_request: custom HTTP method + caller headers/body -> status/headers/body (cap 1 MiB).
-backend/internal/mcpapi/genre_speechma.go - Genre "speechma" (init self-register): tools speechma_captcha + speechma_tts (reverse-engineered dari HAR speechma.com).
-backend/internal/mcpapi/speechma.go - Handler SpeechMa: captcha GET -> verify -> warm -> studio-tts audio -> simpan ke /public/temp (output string download_url).
+backend/internal/mcpapi/genre_speechma.go - Genre "speechma" (init self-register): tools speechma_captcha + speechma_tts + speechma_poll (reverse-engineered dari HAR speechma.com; tts async balas job_id, poll manual sampai download_url; ada endpoint manual GET /api/speechma/poll).
+backend/internal/mcpapi/speechma.go - Handler SpeechMa: captcha GET -> verify -> warm -> studio-tts (audio langsung atau job_token/queued) -> simpan ke /public/temp (output string download_url); speechma_poll poll {action:poll/file}; endpoint HTTP manual GET /api/speechma/poll?job_id=... (JSON English, curl-friendly).
 backend/internal/mcpapi/speechma_voices.go - Handler speechma_voices: gabung katalog studio+hd+api (dub terpisah) -> filter language/gender/query + paging.
 backend/internal/mcpapi/genre_describeimage.go - Genre "describeimage" (init self-register): tool describeimage_ask_with_image (chat-with-image).
 backend/internal/mcpapi/describeimage.go - Handler DescribeImage: download/base64 gambar -> data URL (<3MiB) atau upload R2 presigned (>=3MiB) -> POST /api/describe-image-chat (SSE OpenAI-style, agregasi jawaban).

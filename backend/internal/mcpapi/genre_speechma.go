@@ -14,8 +14,13 @@ func addSpeechmaTools(server *mcp.Server) {
 
 	mcp.AddTool(server, &mcp.Tool{
 		Name:        "speechma_tts",
-		Description: "Verify a SpeechMa captcha code and generate speech audio (MP3) for text in a chosen voice, stored as self-hosted temp media. Returns the public download URL as structured output. Use speechma_captcha first to get the token and cookie. The file is temporary and auto-deleted after 10 minutes.",
+		Description: "Verify a SpeechMa captcha code and generate speech audio (MP3) for text in a chosen voice, stored as self-hosted temp media. Returns the public download URL as structured output when generation finishes synchronously. Use speechma_captcha first to get the token and cookie. Long or busy generations are async: then this returns job_id with job_status processing and no download_url yet — call speechma_poll with that job_id repeatedly (waiting retry_after_seconds between calls) until it returns download_url. Manual polling is also available via HTTP GET: /api/speechma/poll?job_id=<JOB_ID> (English JSON). The final file is temporary and auto-deleted after 10 minutes.",
 	}, speechmaTTS)
+
+	mcp.AddTool(server, &mcp.Tool{
+		Name:        "speechma_poll",
+		Description: "Poll an async SpeechMa TTS job by job_id (from speechma_tts). Call repeatedly, waiting retry_after_seconds between calls, until job_status is done and download_url is present. While the job is still queued or processing it returns the same job_id with job_status and retry_after_seconds. Manual polling is also available via HTTP GET: /api/speechma/poll?job_id=<JOB_ID> (returns English JSON, one poll per request). The finished MP3 is stored as self-hosted temp media and auto-deleted after 10 minutes.",
+	}, speechmaPoll)
 
 	mcp.AddTool(server, &mcp.Tool{
 		Name:        "speechma_voices",

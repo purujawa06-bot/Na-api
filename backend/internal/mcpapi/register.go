@@ -55,7 +55,9 @@ func newServer() *mcp.Server {
 }
 
 func Register(mux *http.ServeMux, deps *app.Deps) {
-	_ = deps
+	if deps != nil && deps.Config != nil {
+		setSpeechmaPublicBaseURL(deps.Config.BackendURL)
+	}
 
 	// Self-hosted temp media (replaces tmpfiles.org). Files auto-expire after 10 minutes.
 	dir, _ := mediaStoreConfig()
@@ -64,6 +66,9 @@ func Register(mux *http.ServeMux, deps *app.Deps) {
 		mediaOnce.Do(func() { startMediaJanitor(dir, mediaMaxAge, mediaJanitorEvery) })
 		mux.Handle(mediaRoutePrefix, http.StripPrefix(mediaRoutePrefix, http.FileServer(http.Dir(dir))))
 	}
+
+	// Manual curl-friendly poll endpoint (English JSON). One poll per request.
+	mux.HandleFunc("/api/speechma/poll", speechmaPollHTTP)
 
 	genreNames := make([]string, 0, len(genreRegistry))
 	for name := range genreRegistry {
