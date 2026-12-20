@@ -161,7 +161,7 @@ const genres = [
             {
                 name: 'speechma_captcha',
                 icon: 'image',
-                description: 'Get a SpeechMa captcha challenge, upload its image to tmpfiles.org, and return the direct download URL plus token, expiry, and cookie. Show the image at download_url to the user, then pass the entered code with the token and cookie to speechma_tts.',
+                description: 'Get a SpeechMa captcha challenge, store its image as self-hosted temp media, and return the public download URL plus token, expiry, and cookie. Show the image at download_url to the user, then pass the entered code with the token and cookie to speechma_tts. The file is temporary and auto-deleted after 10 minutes.',
                 parameters: [
                     { name: 'cookie', type: 'string', required: false, description: 'Optional Cookie header to send, for example the cookie from a previous speechma_captcha call. Default: none.' },
                 ],
@@ -171,7 +171,7 @@ const genres = [
                 response: {
                     kind: 'Structured output (JSON)',
                     fields: [
-                        { name: 'download_url', type: 'string', description: 'Direct download URL of the captcha image hosted on tmpfiles.org. Tokens expire after about 10 minutes.' },
+                        { name: 'download_url', type: 'string', description: 'Public download URL of the captcha image (self-hosted at /public/temp/..., auto-deleted after 10 minutes). Tokens expire after about 10 minutes.' },
                         { name: 'token', type: 'string', description: 'Captcha token to pass to speechma_tts.' },
                         { name: 'expires', type: 'integer', description: 'Token expiry as unix seconds.' },
                         { name: 'cookie', type: 'string', description: 'Session cookie to pass back to speechma_tts (may be empty).' },
@@ -181,7 +181,7 @@ const genres = [
             {
                 name: 'speechma_tts',
                 icon: 'audio',
-                description: 'Verify a SpeechMa captcha code and generate speech audio (MP3) for text in a chosen voice, uploaded to tmpfiles.org. Returns the direct download URL. Use speechma_captcha first to get the token and cookie.',
+                description: 'Verify a SpeechMa captcha code and generate speech audio (MP3) for text in a chosen voice, stored as self-hosted temp media. Returns the public download URL. Use speechma_captcha first to get the token and cookie. The file is temporary and auto-deleted after 10 minutes.',
                 parameters: [
                     { name: 'text', type: 'string', required: true, description: 'The text to read aloud.' },
                     { name: 'voice', type: 'string', required: false, description: 'SpeechMa voice id. Default: ai-id-id-documentary-m.' },
@@ -199,7 +199,7 @@ const genres = [
                 response: {
                     kind: 'Structured output (JSON)',
                     fields: [
-                        { name: 'download_url', type: 'string', description: 'Direct download URL of the generated MP3 hosted on tmpfiles.org.' },
+                        { name: 'download_url', type: 'string', description: 'Public download URL of the generated MP3 (self-hosted at /public/temp/..., auto-deleted after 10 minutes).' },
                         { name: 'voice', type: 'string', description: 'The voice id that was used.' },
                         { name: 'mime_type', type: 'string', description: 'Audio content type, for example audio/mpeg.' },
                         { name: 'size_bytes', type: 'integer', description: 'Generated audio size in bytes. Max 10 MiB.' },

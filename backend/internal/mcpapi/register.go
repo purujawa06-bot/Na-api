@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"os"
 	"sort"
 	"strings"
 	"time"
@@ -55,6 +56,14 @@ func newServer() *mcp.Server {
 
 func Register(mux *http.ServeMux, deps *app.Deps) {
 	_ = deps
+
+	// Self-hosted temp media (replaces tmpfiles.org). Files auto-expire after 10 minutes.
+	dir, _ := mediaStoreConfig()
+	if err := os.MkdirAll(dir, 0o755); err == nil {
+		mediaDir = dir
+		mediaOnce.Do(func() { startMediaJanitor(dir, mediaMaxAge, mediaJanitorEvery) })
+		mux.Handle(mediaRoutePrefix, http.StripPrefix(mediaRoutePrefix, http.FileServer(http.Dir(dir))))
+	}
 
 	genreNames := make([]string, 0, len(genreRegistry))
 	for name := range genreRegistry {

@@ -146,8 +146,8 @@ func readSpeechmaBody(resp *http.Response, maxBytes int64) ([]byte, bool, error)
 	return body, false, nil
 }
 
-// speechmaCaptcha issues a fresh captcha challenge, uploads the image to
-// tmpfiles.org, and returns its direct download URL with token and cookie.
+// speechmaCaptcha issues a fresh captcha challenge, stores the image as
+// self-hosted temp media, and returns its public URL with token and cookie.
 func speechmaCaptcha(ctx context.Context, _ *mcp.CallToolRequest, input speechmaCaptchaInput) (*mcp.CallToolResult, speechmaCaptchaOutput, error) {
 	client, err := newSpeechmaClient(input.Cookie)
 	if err != nil {
@@ -186,9 +186,9 @@ func speechmaCaptcha(ctx context.Context, _ *mcp.CallToolRequest, input speechma
 	if len(imgData) == 0 {
 		return nil, speechmaCaptchaOutput{}, fmt.Errorf("captcha response contained no image")
 	}
-	downloadURL, err := uploadToTmpfiles(ctx, "captcha.png", imgData)
+	downloadURL, err := savePublicMedia(ctx, "captcha.png", imgData)
 	if err != nil {
-		return nil, speechmaCaptchaOutput{}, fmt.Errorf("upload captcha image: %w", err)
+		return nil, speechmaCaptchaOutput{}, fmt.Errorf("store captcha image: %w", err)
 	}
 
 	return nil, speechmaCaptchaOutput{
@@ -224,8 +224,8 @@ func decodeSpeechmaImage(img string) ([]byte, string, error) {
 }
 
 // speechmaTTS verifies the captcha, warms the voice cache (best effort),
-// generates the speech audio, uploads it to tmpfiles.org, and returns the
-// direct download URL as structured output.
+// generates the speech audio, stores it as self-hosted temp media, and returns
+// the public download URL as structured output.
 func speechmaTTS(ctx context.Context, _ *mcp.CallToolRequest, input speechmaTTSInput) (*mcp.CallToolResult, speechmaTTSOutput, error) {
 	text := strings.TrimSpace(input.Text)
 	if text == "" {
@@ -319,9 +319,9 @@ func speechmaTTS(ctx context.Context, _ *mcp.CallToolRequest, input speechmaTTSI
 		mimeType = "audio/mpeg"
 	}
 
-	downloadURL, err := uploadToTmpfiles(ctx, "speechma-tts.mp3", audio)
+	downloadURL, err := savePublicMedia(ctx, "speechma-tts.mp3", audio)
 	if err != nil {
-		return nil, speechmaTTSOutput{}, fmt.Errorf("upload generated audio: %w", err)
+		return nil, speechmaTTSOutput{}, fmt.Errorf("store generated audio: %w", err)
 	}
 
 	return nil, speechmaTTSOutput{

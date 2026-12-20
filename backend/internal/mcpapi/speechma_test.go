@@ -6,6 +6,8 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -57,39 +59,7 @@ func fakeSpeechmaServer(t *testing.T) *httptest.Server {
 	}))
 }
 
-type capturedUpload struct {
-	filename string
-	data     []byte
-}
-
-// fakeTmpfilesServer mimics tmpfiles.org: multipart upload returns a landing
-// URL, and the landing page links to a signed direct-download URL.
-func fakeTmpfilesServer(t *testing.T, captured *capturedUpload) *httptest.Server {
-	t.Helper()
-	return httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		switch {
-		case r.Method == http.MethodPost && r.URL.Path == "/api/v1/upload":
-			file, header, err := r.FormFile("file")
-			if err != nil {
-				w.WriteHeader(http.StatusBadRequest)
-				_, _ = w.Write([]byte(`{"status":"error"}`))
-				return
-			}
-			defer file.Close()
-			data, _ := io.ReadAll(file)
-			*captured = capturedUpload{filename: header.Filename, data: data}
-			w.Header().Set("Content-Type", "application/json")
-			_, _ = w.Write([]byte(`{"status":"success","data":{"url":"http://` + r.Host + `/abc123/` + header.Filename + `"}}`))
-		case r.Method == http.MethodGet && strings.HasPrefix(r.URL.Path, "/abc123/"):
-			w.Header().Set("Content-Type", "text/html")
-			_, _ = w.Write([]byte(`<a href="/dl/999/signed` + r.URL.Path + `">Download</a>`))
-		default:
-			w.WriteHeader(http.StatusNotFound)
-		}
-	}))
-}
-
-func withFakeSpeechmaAndTmpfiles(t *testing.T, captured *capturedUpload) (speechmaURL, tmpfilesURL string) {
+func withFakeSpeechmaAndMedia(t *testing.T) (speechmaURL, mediaBase, dir string) {
 	t.Helper()
 
 	speechma := fakeSpeechmaServer(t)
@@ -98,38 +68,53 @@ func withFakeSpeechmaAndTmpfiles(t *testing.T, captured *capturedUpload) (speech
 	speechmaBaseURL = speechma.URL
 	t.Cleanup(func() { speechmaBaseURL = originalSpeechma })
 
-	tmpfiles := fakeTmpfilesServer(t, captured)
-	t.Cleanup(tmpfiles.Close)
-	originalTmpfiles := tmpfilesAPIBaseURL
-	tmpfilesAPIBaseURL = tmpfiles.URL
-	t.Cleanup(func() { tmpfilesAPIBaseURL = originalTmpfiles })
+	dir = t.TempDir()
+	mediaBase = "https://test.local"
+	setMediaStore(dir, mediaBase)
+	t.Cleanup(func() { setMediaStore("", "") })
+	return speechma.URL, mediaBase, dir
+}
 
-	return speechma.URL, tmpfiles.URL
+func readSingleMediaFile(t *testing.T, dir, ext string) (name string, data []byte) {
+	t.Helper()
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		t.Fatalf("readdir media: %v", err)
+	}
+	for _, e := range entries {
+		if strings.HasSuffix(e.Name(), ext) {
+			b, err := os.ReadFile(filepath.Join(dir, e.Name()))
+			if err != nil {
+				t.Fatalf("read media file: %v", err)
+			}
+			return e.Name(), b
+		}
+	}
+	t.Fatalf("no *%s file found in %s", ext, dir)
+	return "", nil
 }
 
 func TestSpeechmaCaptcha(t *testing.T) {
-	var captured capturedUpload
-	_, tmpfilesURL := withFakeSpeechmaAndTmpfiles(t, &captured)
+	_, mediaBase, dir := withFakeSpeechmaAndMedia(t)
 
 	_, out, err := speechmaCaptcha(context.Background(), nil, speechmaCaptchaInput{})
 	if err != nil {
 		t.Fatalf("captcha: unexpected error: %v", err)
 	}
-	wantURL := tmpfilesURL + "/dl/999/signed/abc123/captcha.png"
-	if out.DownloadURL != wantURL {
-		t.Errorf("captcha: download_url = %q, want %q", out.DownloadURL, wantURL)
+	if !strings.HasPrefix(out.DownloadURL, mediaBase+mediaRoutePrefix) || !strings.HasSuffix(out.DownloadURL, ".png") {
+		t.Fatalf("captcha: download_url = %q, want prefix %q and .png suffix", out.DownloadURL, mediaBase+mediaRoutePrefix)
 	}
 	if out.Token != "tok123" || out.Expires != 1797652924 || out.Cookie != "smgeo=test-geo" {
 		t.Errorf("captcha: unexpected output: %+v", out)
 	}
-	if captured.filename != "captcha.png" || len(captured.data) == 0 {
-		t.Errorf("captcha: uploaded file = %q (%d bytes), want captcha.png with PNG bytes", captured.filename, len(captured.data))
+	name, data := readSingleMediaFile(t, dir, ".png")
+	if !strings.HasSuffix(name, ".png") || len(data) == 0 {
+		t.Fatalf("captcha: stored file = %q (%d bytes)", name, len(data))
 	}
 }
 
 func TestSpeechmaTTS(t *testing.T) {
-	var captured capturedUpload
-	_, tmpfilesURL := withFakeSpeechmaAndTmpfiles(t, &captured)
+	_, mediaBase, dir := withFakeSpeechmaAndMedia(t)
 
 	_, out, err := speechmaTTS(context.Background(), nil, speechmaTTSInput{
 		Text:         "halo dunia",
@@ -140,15 +125,15 @@ func TestSpeechmaTTS(t *testing.T) {
 	if err != nil {
 		t.Fatalf("tts: unexpected error: %v", err)
 	}
-	wantURL := tmpfilesURL + "/dl/999/signed/abc123/speechma-tts.mp3"
-	if out.DownloadURL != wantURL {
-		t.Errorf("tts: download_url = %q, want %q", out.DownloadURL, wantURL)
+	if !strings.HasPrefix(out.DownloadURL, mediaBase+mediaRoutePrefix) || !strings.HasSuffix(out.DownloadURL, ".mp3") {
+		t.Fatalf("tts: download_url = %q, want self-hosted .mp3 URL", out.DownloadURL)
 	}
 	if out.Voice != speechmaDefaultVoice || out.MimeType != "audio/mpeg" || out.Status != http.StatusOK {
 		t.Errorf("tts: unexpected output: %+v", out)
 	}
-	if string(captured.data) != "ID3-fake-audio:halo dunia" || out.SizeBytes != len(captured.data) {
-		t.Errorf("tts: uploaded = %q, size_bytes = %d", captured.data, out.SizeBytes)
+	_, data := readSingleMediaFile(t, dir, ".mp3")
+	if string(data) != "ID3-fake-audio:halo dunia" || out.SizeBytes != len(data) {
+		t.Errorf("tts: stored = %q, size_bytes = %d", data, out.SizeBytes)
 	}
 
 	_, _, err = speechmaTTS(context.Background(), nil, speechmaTTSInput{
