@@ -29,7 +29,9 @@ var (
 func mediaStoreConfig() (dir string, base string) {
 	dir = strings.TrimSpace(os.Getenv("MCP_MEDIA_DIR"))
 	if dir == "" {
-		dir = filepath.Join(".", "public", "temp")
+		// Use an OS-writable temp location by default (Koyeb/container FS may not
+		// allow creating dirs in the working directory). The public URL path stays /public/temp/.
+		dir = filepath.Join(os.TempDir(), "puru-mcp-media")
 	}
 	dir = filepath.Clean(dir)
 
@@ -103,7 +105,12 @@ func ensureMediaStore() (string, error) {
 		dir, _ = mediaStoreConfig()
 	}
 	if err := os.MkdirAll(dir, 0o755); err != nil {
-		return "", fmt.Errorf("create media dir: %w", err)
+		// Fallback to OS temp dir if configured dir is not writable.
+		fallback := filepath.Join(os.TempDir(), "puru-mcp-media")
+		if err2 := os.MkdirAll(fallback, 0o755); err2 != nil {
+			return "", fmt.Errorf("create media dir: %w", err)
+		}
+		dir = fallback
 	}
 	mediaMu.Lock()
 	mediaDir = dir
