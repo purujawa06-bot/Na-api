@@ -43,7 +43,7 @@ func TestRegisterGenreAndMetaEndpoints(t *testing.T) {
 }
 
 func TestMetaServerExposesThreeMetaToolsAndCatalog(t *testing.T) {
-	genreNames := []string{"speechma", "web"}
+	genreNames := []string{"describeimage", "speechma", "web"}
 	genreFns := map[string]genreToolsFunc{}
 	for _, n := range genreNames {
 		if fn, ok := genreRegistry[n]; ok {
@@ -65,7 +65,7 @@ func TestMetaServerExposesThreeMetaToolsAndCatalog(t *testing.T) {
 			t.Fatalf("catalog entry incomplete: %+v", e)
 		}
 	}
-	for _, want := range []string{"web_fetch", "http_request", "speechma_captcha", "speechma_tts", "speechma_voices"} {
+	for _, want := range []string{"web_fetch", "http_request", "speechma_captcha", "speechma_tts", "speechma_voices", "describeimage_ask_with_image"} {
 		if !names[want] {
 			t.Fatalf("catalog missing %q; got %v", want, names)
 		}

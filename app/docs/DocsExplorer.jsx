@@ -237,6 +237,44 @@ const genres = [
             },
         ],
     },
+    {
+        id: 'describeimage',
+        name: 'DescribeImage',
+        icon: 'image',
+        endpoint: '/mcp/describeimage',
+        description: 'Ask questions about an image with DescribeImage.ai vision chat (Gemini).',
+        tools: [
+            {
+                name: 'describeimage_ask_with_image',
+                icon: 'image',
+                description: 'Ask a question about an image using DescribeImage.ai chat-with-image (Gemini vision). Provide an image via image_url or image_base64 plus a prompt; optionally pass previous messages for follow-up questions. Returns the AI answer as text. No login or captcha is required for the free tier.',
+                parameters: [
+                    { name: 'prompt', type: 'string', required: true, description: "The question or instruction to ask about the image, for example 'Describe this image in detail' or 'What text is visible in this image?'" },
+                    { name: 'image_url', type: 'string', required: false, description: 'Public http(s) URL of the image to ask about. Either image_url or image_base64 is required. The server downloads the image (max 20 MiB) and forwards it to DescribeImage.ai.' },
+                    { name: 'image_base64', type: 'string', required: false, description: 'The image as a base64 data URL (data:image/jpeg;base64,...) or raw base64 string. JPEG, PNG, GIF, WebP, BMP, AVIF, and HEIC are supported, max 20 MiB. Either image_url or image_base64 is required.' },
+                    { name: 'image_content_type', type: 'string', required: false, description: 'MIME type of a raw base64 image without a data URL prefix, for example image/jpeg. Detected automatically from the image bytes when possible.' },
+                    { name: 'language', type: 'string', required: false, description: 'Answer language code, for example en, id, es, de, ja. Default: en.' },
+                    { name: 'messages', type: 'object[]', required: false, description: 'Previous conversation history for follow-up questions, oldest first. Each entry has a role (user or assistant) and content.' },
+                ],
+                example: {
+                    prompt: 'Describe this image in detail, in Indonesian.',
+                    image_url: 'https://example.com/photo.jpg',
+                    language: 'id',
+                },
+                response: {
+                    kind: 'Structured output (JSON)',
+                    fields: [
+                        { name: 'answer', type: 'string', description: 'The AI answer about the image.' },
+                        { name: 'prompt', type: 'string', description: 'The prompt that was sent.' },
+                        { name: 'language', type: 'string', description: 'Answer language used.' },
+                        { name: 'image_kind', type: 'string', description: 'How the image was sent upstream: data_url or r2_url.' },
+                        { name: 'model', type: 'string', description: 'Upstream model reported by DescribeImage.ai, when available.' },
+                        { name: 'usage', type: 'object', description: 'Token usage (prompt_tokens, completion_tokens, total_tokens) when reported.' },
+                    ],
+                },
+            },
+        ],
+    },
 ];
 
 const totalTools = genres.reduce((sum, genre) => sum + genre.tools.length, 0);

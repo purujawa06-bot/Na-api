@@ -6,4 +6,6 @@ backend/internal/mcpapi/http_request.go - Handler http_request: custom HTTP meth
 backend/internal/mcpapi/genre_speechma.go - Genre "speechma" (init self-register): tools speechma_captcha + speechma_tts (reverse-engineered dari HAR speechma.com).
 backend/internal/mcpapi/speechma.go - Handler SpeechMa: captcha GET -> verify -> warm -> studio-tts audio -> upload tmpfiles (output string download_url).
 backend/internal/mcpapi/speechma_voices.go - Handler speechma_voices: gabung katalog studio+hd+api (dub terpisah) -> filter language/gender/query + paging.
-app/docs/page.jsx - UI docs MCP (genre Web/SpeechMa -> /mcp/<genre>).
+backend/internal/mcpapi/genre_describeimage.go - Genre "describeimage" (init self-register): tool describeimage_ask_with_image (chat-with-image).
+backend/internal/mcpapi/describeimage.go - Handler DescribeImage: download/base64 gambar -> data URL (<3MiB) atau upload R2 presigned (>=3MiB) -> POST /api/describe-image-chat (SSE OpenAI-style, agregasi jawaban).
+app/docs/page.jsx - UI docs MCP (genre Meta/Web/SpeechMa/DescribeImage -> /mcp[/<genre>]).
