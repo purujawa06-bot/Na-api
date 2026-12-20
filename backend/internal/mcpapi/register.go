@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"sort"
 	"strings"
 	"time"
 	"unicode"
@@ -55,27 +56,51 @@ func newServer() *mcp.Server {
 func Register(mux *http.ServeMux, deps *app.Deps) {
 	_ = deps
 
-	// Only genre endpoints are mounted: /mcp/<genre>. The bare /mcp path
-	// intentionally does not exist.
+	genreNames := make([]string, 0, len(genreRegistry))
+	for name := range genreRegistry {
+		genreNames = append(genreNames, name)
+	}
+	sort.Strings(genreNames)
+
+	// Per-genre MCP endpoints: /mcp/<genre>
 	genreHandlers := make(map[string]http.Handler, len(genreRegistry))
-	for name, add := range genreRegistry {
+	all := newServer()
+	for _, name := range genreNames {
+		add := genreRegistry[name]
 		genreServer := newServer()
 		add(genreServer)
 		genreHandlers[name] = mcp.NewStreamableHTTPHandler(func(_ *http.Request) *mcp.Server {
 			return genreServer
 		}, nil)
+		add(all)
 	}
 
-	mux.Handle("/mcp", http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-		httpx.Error(w, http.StatusNotFound, "use /mcp/<genre>")
-	}))
-	mux.Handle("/mcp/", genreDispatch(genreHandlers))
+	// Bare /mcp: meta endpoint exposing only tools_list/tools_search/tools_execute.
+	// The actual tools remain available by genre at /mcp/<genre> and are discoverable/executable via the meta tools.
+	catalog, err := buildCatalog(context.Background(), genreNames, genreRegistry)
+	if err != nil {
+		// Fallback to an empty catalog; meta endpoint still works for listing.
+		catalog = nil
+	}
+	meta := newMetaServer(all, catalog)
+	metaHandler := mcp.NewStreamableHTTPHandler(func(_ *http.Request) *mcp.Server {
+		return meta
+	}, nil)
+
+	mux.Handle("/mcp", metaHandler)
+	mux.Handle("/mcp/", metaAndGenreDispatch(metaHandler, genreHandlers))
 }
 
-// genreDispatch routes /mcp/<genre>[/...] to that genre's MCP handler.
-func genreDispatch(handlers map[string]http.Handler) http.Handler {
+// metaAndGenreDispatch routes /mcp and /mcp/ to the meta MCP handler,
+// and /mcp/<genre>[/...] to that genre's MCP handler.
+func metaAndGenreDispatch(meta http.Handler, handlers map[string]http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		genre := strings.SplitN(strings.TrimPrefix(r.URL.Path, "/mcp/"), "/", 2)[0]
+		rest := strings.TrimPrefix(r.URL.Path, "/mcp/")
+		genre := strings.SplitN(rest, "/", 2)[0]
+		if genre == "" {
+			meta.ServeHTTP(w, r)
+			return
+		}
 		if h, ok := handlers[genre]; ok {
 			h.ServeHTTP(w, r)
 			return

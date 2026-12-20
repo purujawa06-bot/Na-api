@@ -137,7 +137,7 @@ export default function HomePage() {
             <ChannelPromo />
 
             <div className="grid grid-cols-2 gap-3 mb-8">
-                <StatsCard icon="fa-toolbox" count="5" label="MCP Tool" />
+                <StatsCard icon="fa-toolbox" count="8" label="MCP Tool" />
                 <StatsCard icon="fa-plug" count="/mcp/<genre>" label="Endpoint" />
             </div>
 

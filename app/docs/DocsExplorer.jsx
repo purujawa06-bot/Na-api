@@ -11,6 +11,76 @@ const CARD_CLASS = 'docs-card rounded-2xl';
 // the server mounts /mcp/<genre> automatically from its registry.
 const genres = [
     {
+        id: 'meta',
+        name: 'Meta',
+        icon: 'server',
+        endpoint: '/mcp',
+        description: 'Gateway endpoint with 3 meta-tools to list, search, and execute all PuruTools MCP tools.',
+        tools: [
+            {
+                name: 'tools_list',
+                icon: 'list',
+                description: 'List all available PuruTools MCP tools across all genres. Returns tool name, genre, endpoint, description, and input schema.',
+                parameters: [
+                    { name: 'genre', type: 'string', required: false, description: 'Optional genre filter, for example web or speechma.' },
+                ],
+                example: {
+                    genre: 'web',
+                },
+                response: {
+                    kind: 'Structured output (JSON)',
+                    fields: [
+                        { name: 'total', type: 'integer', description: 'Number of tools returned.' },
+                        { name: 'tools', type: 'array', description: 'Tool entries with name, genre, endpoint, description, and input_schema.' },
+                    ],
+                },
+            },
+            {
+                name: 'tools_search',
+                icon: 'search',
+                description: 'Search available PuruTools MCP tools by keyword. Matches tool name, description, and genre. Returns matching tools with their input schemas.',
+                parameters: [
+                    { name: 'query', type: 'string', required: false, description: 'Search text matched against tool name, description, and genre.' },
+                    { name: 'genre', type: 'string', required: false, description: 'Optional genre filter, for example web or speechma.' },
+                    { name: 'limit', type: 'integer', required: false, description: 'Maximum number of results to return. Default: 20.' },
+                ],
+                example: {
+                    query: 'speech',
+                    limit: 10,
+                },
+                response: {
+                    kind: 'Structured output (JSON)',
+                    fields: [
+                        { name: 'total', type: 'integer', description: 'Number of matching tools returned.' },
+                        { name: 'tools', type: 'array', description: 'Matching tool entries with name, genre, endpoint, description, and input_schema.' },
+                    ],
+                },
+            },
+            {
+                name: 'tools_execute',
+                icon: 'send',
+                description: 'Execute any PuruTools MCP tool by name. Use tools_list or tools_search first to discover tool names and input schemas.',
+                parameters: [
+                    { name: 'name', type: 'string', required: true, description: 'Tool name to execute (from tools_list or tools_search).' },
+                    { name: 'arguments', type: 'object', required: false, description: 'Arguments object for the tool, matching its input schema.' },
+                ],
+                example: {
+                    name: 'web_fetch',
+                    arguments: {
+                        url: 'https://example.com',
+                        response_type: 'text',
+                    },
+                },
+                response: {
+                    kind: 'Proxied tool result',
+                    fields: [
+                        { name: '(proxied)', type: 'any', description: 'Returns the executed tool result as-is (same content/structured output as calling the tool directly).' },
+                    ],
+                },
+            },
+        ],
+    },
+    {
         id: 'web',
         name: 'Web',
         icon: 'globe',
