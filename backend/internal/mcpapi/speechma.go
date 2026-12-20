@@ -780,7 +780,8 @@ func speechmaPollHTTP(w http.ResponseWriter, r *http.Request) {
 
 	result, err := runSpeechmaPoll(r.Context(), client, jobID)
 	if err != nil {
-		w.WriteHeader(http.StatusBadGateway)
+		// 424 (not 502): Koyeb edge replaces 5xx bodies with its own HTML page.
+		w.WriteHeader(http.StatusFailedDependency)
 		_ = json.NewEncoder(w).Encode(map[string]any{
 			"success": false,
 			"error":   err.Error(),
@@ -800,7 +801,8 @@ func speechmaPollHTTP(w http.ResponseWriter, r *http.Request) {
 		// done: store audio and return download_url
 		downloadURL, err := savePublicMedia(r.Context(), "speechma-tts.mp3", result.Audio)
 		if err != nil {
-			w.WriteHeader(http.StatusInternalServerError)
+			// 424 (not 500): Koyeb edge replaces 5xx bodies with its own HTML page.
+			w.WriteHeader(http.StatusFailedDependency)
 			_ = json.NewEncoder(w).Encode(map[string]any{
 				"success": false,
 				"error":   "Audio was generated but could not be stored: " + err.Error(),
