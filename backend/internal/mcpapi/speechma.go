@@ -57,16 +57,11 @@ func speechmaManualPollURL(jobID, cookie string) string {
 	return u
 }
 
-func speechmaManualPollMessage(jobID, cookie string) string {
+func speechmaManualPollMessage(jobID string) string {
 	if strings.TrimSpace(jobID) == "" {
 		return ""
 	}
-	msg := "Audio is not ready yet. Poll this job manually with speechma_poll, or use curl GET: " + speechmaManualPollCurl(jobID)
-	u := speechmaManualPollURL(jobID, cookie)
-	if u != "" {
-		msg += " (full URL: " + u + ")"
-	}
-	return msg
+	return "Audio not ready. Call speechma_poll with this job_id after retry_after_seconds."
 }
 
 func speechmaManualPollCurl(jobID string) string {
@@ -107,8 +102,8 @@ type speechmaVerifyResponse struct {
 type speechmaCaptchaOutput struct {
 	DownloadURL string `json:"download_url"`
 	Token       string `json:"token"`
-	Expires     int64  `json:"expires"`
-	Cookie      string `json:"cookie"`
+	Expires     int64  `json:"expires,omitempty"`
+	Cookie      string `json:"cookie,omitempty"`
 }
 
 type speechmaTTSOutput struct {
@@ -118,12 +113,12 @@ type speechmaTTSOutput struct {
 	RetryAfterSeconds int    `json:"retry_after_seconds,omitempty"`
 	ManualPollURL     string `json:"manual_poll_url,omitempty"`
 	Message           string `json:"message,omitempty"`
-	Voice             string `json:"voice"`
+	Voice             string `json:"voice,omitempty"`
 	MimeType          string `json:"mime_type,omitempty"`
-	SizeBytes         int    `json:"size_bytes"`
-	Status            int    `json:"status"`
-	Cookie            string `json:"cookie"`
-	TextRunes         int    `json:"text_runes"`
+	SizeBytes         int    `json:"size_bytes,omitempty"`
+	Status            int    `json:"-"`
+	Cookie            string `json:"cookie,omitempty"`
+	TextRunes         int    `json:"-"`
 }
 
 type speechmaPollInput struct {
@@ -140,9 +135,9 @@ type speechmaPollOutput struct {
 	ManualPollURL     string `json:"manual_poll_url,omitempty"`
 	Message           string `json:"message,omitempty"`
 	MimeType          string `json:"mime_type,omitempty"`
-	SizeBytes         int    `json:"size_bytes"`
-	Status            int    `json:"status"`
-	Cookie            string `json:"cookie"`
+	SizeBytes         int    `json:"size_bytes,omitempty"`
+	Status            int    `json:"-"`
+	Cookie            string `json:"cookie,omitempty"`
 }
 
 func newSpeechmaClient(cookie string) (*http.Client, error) {
@@ -380,8 +375,7 @@ func speechmaTTS(ctx context.Context, _ *mcp.CallToolRequest, input speechmaTTSI
 		TextRunes:         len([]rune(text)),
 	}
 	if result.JobID != "" {
-		out.ManualPollURL = speechmaManualPollURL(result.JobID, out.Cookie)
-		out.Message = speechmaManualPollMessage(result.JobID, out.Cookie)
+		out.Message = speechmaManualPollMessage(result.JobID)
 		return nil, out, nil
 	}
 
@@ -638,8 +632,7 @@ func speechmaPoll(ctx context.Context, _ *mcp.CallToolRequest, input speechmaPol
 		Cookie:            speechmaCookieHeader(client),
 	}
 	if result.JobID != "" {
-		out.ManualPollURL = speechmaManualPollURL(result.JobID, out.Cookie)
-		out.Message = speechmaManualPollMessage(result.JobID, out.Cookie)
+		out.Message = speechmaManualPollMessage(result.JobID)
 		return nil, out, nil
 	}
 
